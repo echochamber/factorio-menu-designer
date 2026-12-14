@@ -48,6 +48,10 @@
       "lead": "Create a menu file, open the companion preview beside your editor, and extract art from your local Factorio install.",
       "blocks": [
         {
+          "type": "text",
+          "text": "![Style Selector and Factorio Live Preview in VS Code](media/preview.jpg)"
+        },
+        {
           "type": "steps",
           "items": [
             {

@@ -12,6 +12,8 @@ Built for Factorio mod authors using either the VS Code extension or the standal
 
 Edit menu files natively in VS Code, Cursor, Windsurf, Antigravity, or VSCodium with live preview and pickers.
 
+![Style Selector and Factorio Live Preview in VS Code](apps/vscode/media/preview.jpg)
+
 1. Install the extension
    Search Factorio Menu Designer (`echochamber.factorio-menu-designer`) in Marketplace or Open VSX, or install a `.vsix` from [Releases](https://github.com/echochamber/factorio-menu-designer/releases).
 2. Open a menu file and preview

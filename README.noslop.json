@@ -53,6 +53,10 @@
       "lead": "Edit menu files natively in VS Code, Cursor, Windsurf, Antigravity, or VSCodium with live preview and pickers.",
       "blocks": [
         {
+          "type": "text",
+          "text": "![Style Selector and Factorio Live Preview in VS Code](apps/vscode/media/preview.jpg)"
+        },
+        {
           "type": "steps",
           "items": [
             {

@@ -11,6 +11,8 @@ Built for Factorio mod authors editing menus in VS Code, Cursor, Windsurf, Antig
 
 Create a menu file, open the companion preview beside your editor, and extract art from your local Factorio install.
 
+![Style Selector and Factorio Live Preview in VS Code](media/preview.jpg)
+
 1. Create or open a menu file
    Run New Factorio Menu, open a `*.fui.html`, `*.fui.yaml`, or `*.fui.lua` file, or add `@fui-menu` in the first 5 lines.
 2. Open the live preview
