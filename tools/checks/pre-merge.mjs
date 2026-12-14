@@ -30,6 +30,7 @@ function main() {
 
   const staticArgs = [join(cwd, 'tools/checks/static.mjs'), '--cwd', cwd];
   if (allowUntracked) staticArgs.push('--allow-untracked');
+  if (!skipBuild) staticArgs.push('--skip-build-hygiene');
   runStep('static checks (layer DAG, cycles, env purity, asset guard)', process.execPath, staticArgs, cwd);
 
   if (!skipBuild) {

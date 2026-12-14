@@ -12,12 +12,18 @@ import { checkUntrackedFiles } from './untracked-files.mjs';
 
 const REPO = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
 
-export function runStaticChecks({ cwd = REPO, env = process.env, allowUntracked = false, requireDist = false } = {}) {
+export function runStaticChecks({
+  cwd = REPO,
+  env = process.env,
+  allowUntracked = false,
+  requireDist = false,
+  skipBuildHygiene = false,
+} = {}) {
   const untracked = checkUntrackedFiles({ cwd, env, allowUntracked });
   const health = checkRepoHealth({ cwd });
   const envPurity = checkEnvPurity({ cwd });
   const assetGuard = checkAssetGuard({ cwd });
-  const buildHygiene = checkBuildHygiene({ cwd, requireDist });
+  const buildHygiene = skipBuildHygiene ? { ok: true, errors: [] } : checkBuildHygiene({ cwd, requireDist });
   return {
     ok: untracked.ok && health.ok && envPurity.ok && assetGuard.ok && buildHygiene.ok,
     untracked,
@@ -33,7 +39,8 @@ if (process.argv[1] && fileURLToPath(import.meta.url) === resolve(process.argv[1
   const cliCwd = cwdIdx !== -1 && process.argv[cwdIdx + 1] ? resolve(process.argv[cwdIdx + 1]) : REPO;
   const allowUntracked = process.argv.includes('--allow-untracked');
   const requireDist = process.argv.includes('--require-dist');
-  const res = runStaticChecks({ cwd: cliCwd, allowUntracked, requireDist });
+  const skipBuildHygiene = process.argv.includes('--skip-build-hygiene');
+  const res = runStaticChecks({ cwd: cliCwd, allowUntracked, requireDist, skipBuildHygiene });
 
   if (!res.untracked.ok) {
     console.error('untracked-files: untracked source/doc files found (stage with `git add` or add to .gitignore):');
