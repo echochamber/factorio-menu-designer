@@ -1,0 +1,266 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Factorio Menu Designer</title>
+    <style id="kit-css"></style>
+    <style id="custom-css"></style>
+    <style id="preview-icon-css"></style>
+  </head>
+  <body>
+    <header class="topbar">
+      <div class="brand">
+        <span class="brand-title">Factorio Menu Designer</span>
+        <span id="kit-status" class="status-text">Wireframe</span>
+      </div>
+      <div class="toolbar-group">
+        <button id="btn-open-kit" type="button" class="btn btn-primary">Open Kit</button>
+        <button id="btn-reconnect-kit" type="button" class="btn" hidden>Reconnect Kit</button>
+        <span class="sep"></span>
+        <button id="btn-open-proto" type="button" class="btn">Watch Folder</button>
+        <button id="btn-reconnect-proto" type="button" class="btn" hidden>Reconnect Folder</button>
+        <span id="watch-status" class="status-text" hidden></span>
+        <button id="btn-stop-watch" type="button" class="btn btn-ghost" hidden title="Disconnect watched folder">Disconnect</button>
+      </div>
+    </header>
+
+    <div id="browser-banner" class="banner" hidden>
+      Folder watching requires Chromium (Chrome, Edge, Brave, Arc).
+    </div>
+
+    <main class="workbench">
+      <section class="pane pane-left">
+        <div class="subbar source-bar">
+          <select id="source-select" class="select source-select" aria-label="Prototype source"></select>
+          <div class="source-actions">
+            <button id="btn-save-file" type="button" class="btn btn-primary" hidden disabled>Save</button>
+            <button id="btn-checkpoint" type="button" class="btn" title="Save a checkpoint to diff or restore later">Checkpoint</button>
+            <button id="btn-restore-checkpoint" type="button" class="btn btn-ghost" hidden title="Restore last saved checkpoint">Restore</button>
+            <button id="btn-reset-source" type="button" class="btn" title="Restore starter template">Reset</button>
+          </div>
+        </div>
+
+        <div class="tabs" role="tablist">
+          <button type="button" class="tab-btn active" data-left-tab="editor">Markup</button>
+          <button type="button" class="tab-btn" data-left-tab="lua">Test Lua</button>
+          <button type="button" class="tab-btn" data-left-tab="icons">Icons</button>
+          <button type="button" class="tab-btn" data-left-tab="styles">Styles</button>
+        </div>
+
+        <div id="left-editor" class="tab-panel">
+          <div class="subbar editor-tools-bar">
+            <span id="editor-selection-hint" class="status-text editor-selection-hint"></span>
+            <div class="editor-tools-right">
+              <span id="editor-dirty-dot" class="status-text status-warn" hidden>Unsaved</span>
+              <div class="fmt-switch" role="group" aria-label="Menu syntax">
+                <button type="button" class="fmt-btn active" data-bp-format="html">HTML</button>
+                <button type="button" class="fmt-btn" data-bp-format="yaml">YAML</button>
+                <button type="button" class="fmt-btn" data-bp-format="lua">Lua</button>
+              </div>
+              <button id="btn-format-markup" type="button" class="btn btn-xs" title="Format (Shift+Alt+F)">Format</button>
+              <button id="btn-docs-markup" type="button" class="btn btn-xs btn-ghost" title="Factorio 2.0 Reference">Docs</button>
+            </div>
+          </div>
+          <div id="source-editor" class="cm-host"></div>
+        </div>
+
+        <div id="left-lua" class="tab-panel" hidden>
+          <div class="subbar lua-tools-bar">
+            <button id="btn-lua-run" type="button" class="btn btn-primary">Run</button>
+            <button id="btn-lua-stop" type="button" class="btn" disabled>Stop</button>
+            <button id="btn-lua-reset-script" type="button" class="btn" title="Restore starter Lua script">Starter</button>
+            <button id="btn-format-lua" type="button" class="btn btn-xs" title="Format Lua (Shift+Alt+F)">Format</button>
+            <button id="btn-docs-lua" type="button" class="btn btn-xs btn-ghost" title="Open Factorio Lua GUI events reference">Docs</button>
+            <span id="lua-status" class="status-text lua-status-right">Off</span>
+          </div>
+          <div id="lua-test-editor" class="cm-host lua-test-editor"></div>
+          <div id="lua-console-wrap" class="lua-console-wrap">
+            <div class="lua-console-bar">
+              <button
+                id="btn-lua-console-toggle"
+                type="button"
+                class="console-toggle"
+                aria-expanded="true"
+                title="Collapse or expand Lua Console"
+              >
+                <span id="lua-console-chevron" aria-hidden="true">▾</span>
+                <span class="pane-title">Console</span>
+                <span id="lua-console-badge" class="status-text" hidden></span>
+              </button>
+              <div class="console-actions">
+                <button id="btn-lua-console-expand" type="button" class="btn btn-xs" title="Toggle taller console view">Expand</button>
+                <button id="btn-lua-clear-log" type="button" class="btn btn-xs">Clear</button>
+              </div>
+            </div>
+            <div id="lua-console" class="lua-console"></div>
+          </div>
+        </div>
+
+        <div id="left-icons" class="tab-panel" hidden>
+          <div class="subbar">
+            <div class="search-field">
+              <input
+                id="icon-search"
+                class="input"
+                type="search"
+                placeholder="Search icons..."
+              />
+              <kbd class="search-kbd" aria-hidden="true">/</kbd>
+            </div>
+            <select id="icon-cat" class="select" aria-label="Icon category">
+              <option value="">All</option>
+            </select>
+          </div>
+          <div class="meta-bar meta-bar-pager">
+            <span id="icon-count"></span>
+            <div id="icon-pager" class="pager" hidden>
+              <button id="icon-prev" type="button" class="btn btn-xs">Prev</button>
+              <span id="icon-page" class="pager-label">1 / 1</span>
+              <button id="icon-next" type="button" class="btn btn-xs">Next</button>
+            </div>
+          </div>
+          <div id="icon-grid" class="icon-grid"></div>
+        </div>
+
+        <div id="left-styles" class="tab-panel" hidden>
+          <div id="style-selection-bar" class="selection-bar" hidden>
+            <span id="style-selection-label" class="selection-label"></span>
+            <div class="selection-actions">
+              <button id="btn-style-tab-doc" type="button" class="link-subtle" hidden>Docs</button>
+              <button id="btn-style-match" type="button" class="btn btn-xs" hidden>Compatible</button>
+            </div>
+          </div>
+          <div class="subbar">
+            <div class="search-field">
+              <input id="style-search" class="input" type="search" placeholder="Search styles..." />
+              <kbd class="search-kbd" aria-hidden="true">/</kbd>
+            </div>
+            <select id="style-type" class="select" aria-label="Style type">
+              <option value="">All types</option>
+            </select>
+          </div>
+          <div class="meta-bar meta-bar-pager">
+            <span id="style-count"></span>
+            <div id="style-pager" class="pager" hidden>
+              <button id="style-prev" type="button" class="btn btn-xs">Prev</button>
+              <span id="style-page" class="pager-label">1 / 1</span>
+              <button id="style-next" type="button" class="btn btn-xs">Next</button>
+            </div>
+          </div>
+          <div id="style-list" class="style-list"></div>
+        </div>
+      </section>
+
+      <section class="pane pane-right">
+        <div class="tabs right-tabs" role="tablist">
+          <button type="button" class="tab-btn active" data-right-tab="preview">Live Preview</button>
+          <button type="button" class="tab-btn" data-right-tab="control">control.lua</button>
+          <button type="button" class="tab-btn" data-right-tab="data">data.lua</button>
+        </div>
+
+        <div id="right-preview" class="tab-panel">
+          <div class="subbar preview-bar">
+            <span id="diag-summary" class="status-text" hidden></span>
+            <div class="preview-bar-right">
+              <button
+                id="btn-preview-inspect"
+                type="button"
+                class="btn btn-xs"
+                title="Click any widget in preview to jump to its line (or Alt+Click anytime)"
+              >
+                Inspect
+              </button>
+              <button
+                id="btn-lua-live"
+                type="button"
+                class="btn btn-xs"
+                title="Run Test Lua handlers against the live preview"
+              >
+                Lua: Off
+              </button>
+              <button
+                id="btn-scale"
+                type="button"
+                class="btn btn-xs btn-scale"
+                title="Click to cycle preview zoom (1x, 1.5x, 2x)"
+              >
+                1x
+              </button>
+            </div>
+          </div>
+          <div class="preview-canvas">
+            <div id="preview-stage" class="preview-stage"></div>
+          </div>
+          <div id="diag-list" class="diag-list" hidden></div>
+        </div>
+
+        <div id="right-lua" class="tab-panel" hidden>
+          <div class="subbar lua-subbar">
+            <div id="lua-gen-group" class="ctrl-group">
+              <label class="fn-label">
+                <span class="ctrl-micro-label">Fn</span>
+                <input id="lua-fn-name" class="input input-sm" type="text" value="build" />
+              </label>
+              <span class="ctrl-micro-label">Format</span>
+              <div id="lua-emit-switch" class="fmt-switch fmt-switch-emit" role="group" aria-label="control.lua format">
+                <button type="button" class="fmt-btn active" data-lua-emit="vanilla">Vanilla</button>
+                <button type="button" class="fmt-btn" data-lua-emit="flib">flib_gui</button>
+              </div>
+            </div>
+            <span id="lua-gen-sep" class="ctrl-sep" aria-hidden="true"></span>
+            <div class="ctrl-group">
+              <span class="ctrl-micro-label">View</span>
+              <div id="lua-view-switch" class="fmt-switch" role="group" aria-label="Lua view mode">
+                <button type="button" class="fmt-btn active" data-lua-view="code">Code</button>
+                <button type="button" class="fmt-btn" data-lua-view="diff">Diff</button>
+              </div>
+              <span id="lua-diff-summary" class="diff-stat-pill" hidden></span>
+            </div>
+            <span class="ctrl-spacer"></span>
+            <div class="ctrl-group">
+              <button id="btn-copy-lua" type="button" class="btn btn-xs btn-with-icon">
+                <svg width="12" height="12" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
+                  <rect x="5" y="5" width="8" height="9" rx="1.5" />
+                  <path d="M3 11V3.5A1.5 1.5 0 0 1 4.5 2H11" />
+                </svg>
+                <span>Copy Lua</span>
+              </button>
+            </div>
+          </div>
+          <pre id="lua-output" class="code-output"></pre>
+        </div>
+      </section>
+    </main>
+
+    <div id="editor-context-bar" class="editor-context-bar" hidden>
+      <button id="btn-ctx-style" type="button" class="ctx-action-btn ctx-action-style" title="Pick style (Cmd+.)">
+        <svg width="11" height="11" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true">
+          <path d="M8 1.5a6.5 6.5 0 1 0 0 13c1.1 0 1.8-.65 1.8-1.5 0-.42-.16-.77-.42-1.05-.24-.27-.38-.58-.38-.95 0-.83.67-1.5 1.5-1.5h1.5A2.5 2.5 0 0 0 14.5 7C14.5 3.96 11.59 1.5 8 1.5zm-3.25 7a1 1 0 1 1 0-2 1 1 0 0 1 0 2zm1.5-3a1 1 0 1 1 0-2 1 1 0 0 1 0 2zm3.5 0a1 1 0 1 1 0-2 1 1 0 0 1 0 2zm1.75 2.75a1 1 0 1 1 0-2 1 1 0 0 1 0 2z" />
+        </svg>
+        <span>Style</span>
+      </button>
+      <button id="btn-ctx-sprite" type="button" class="ctx-action-btn ctx-action-sprite" hidden title="Pick sprite (Cmd+Shift+.)">
+        <svg width="11" height="11" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true">
+          <rect x="2" y="2" width="5" height="5" rx="1" />
+          <rect x="9" y="2" width="5" height="5" rx="1" />
+          <rect x="2" y="9" width="5" height="5" rx="1" />
+          <rect x="9" y="9" width="5" height="5" rx="1" />
+        </svg>
+        <span>Sprite</span>
+      </button>
+      <button id="btn-ctx-font" type="button" class="ctx-action-btn ctx-action-extra" hidden title="Pick Factorio font">
+        <span>Font</span>
+      </button>
+      <button id="btn-ctx-color" type="button" class="ctx-action-btn ctx-action-extra" hidden title="Pick Factorio RGB color">
+        <span>Color</span>
+      </button>
+      <button id="btn-ctx-richtext" type="button" class="ctx-action-btn ctx-action-sprite" hidden title="Insert rich-text [img=...] icon at cursor">
+        <span>+ Icon</span>
+      </button>
+      <select id="ctx-enum-select" class="select select-xs" hidden aria-label="Property value"></select>
+    </div>
+
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>

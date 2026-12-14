@@ -1,0 +1,8 @@
+ext/**
+webview/**
+node_modules/**
+*.config.*
+tsconfig*.json
+*.tsbuildinfo
+**/*.test.*
+.DS_Store

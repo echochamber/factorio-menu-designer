@@ -1,0 +1,28 @@
+{
+  "name": "@factorio-menu-designer/editor-core",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Pure zero-DOM, zero-Node editor intelligence, formatting, docs, pickers, diffs, and host-workbench protocol.",
+  "license": "MIT",
+  "type": "module",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    }
+  },
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "build": "tsc",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@echochamber/factorio-menu-designer": "workspace:*"
+  },
+  "devDependencies": {
+    "typescript": "^5.8.3",
+    "vitest": "^3.2.4"
+  }
+}

@@ -1,0 +1,31 @@
+{
+  "name": "@factorio-menu-designer/workbench-ui",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Portable Factorio live preview, interactive widget state, Lua sandbox, catalog browser, and picker UI shared by Browser and VS Code Webview hosts.",
+  "license": "MIT",
+  "type": "module",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    },
+    "./styles.css": "./src/styles/workbench.css"
+  },
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "build": "tsc",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@echochamber/factorio-menu-designer": "workspace:*",
+    "@factorio-menu-designer/editor-core": "workspace:*",
+    "wasmoon": "^1.16.0"
+  },
+  "devDependencies": {
+    "typescript": "^5.8.3",
+    "vitest": "^3.2.4"
+  }
+}

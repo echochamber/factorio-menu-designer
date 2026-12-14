@@ -1,0 +1,33 @@
+{
+  "name": "@factorio-menu-designer/playground",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Client-side Chromium workbench hosting @factorio-menu-designer/workbench-ui with CodeMirror 6 and File System Access API.",
+  "license": "MIT",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc --noEmit && vite build",
+    "preview": "vite preview",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@codemirror/commands": "^6.11.2",
+    "@codemirror/lang-html": "^6.4.12",
+    "@codemirror/language": "^6.13.1",
+    "@codemirror/legacy-modes": "^6.5.5",
+    "@codemirror/state": "^6.7.6",
+    "@codemirror/view": "^6.44.3",
+    "@echochamber/factorio-menu-designer": "workspace:*",
+    "@factorio-menu-designer/editor-core": "workspace:*",
+    "@factorio-menu-designer/workbench-ui": "workspace:*",
+    "@lezer/highlight": "^1.2.5",
+    "wasmoon": "^1.16.0"
+  },
+  "devDependencies": {
+    "@types/node": "^24",
+    "typescript": "^5.8.3",
+    "vite": "^6.2.0",
+    "vitest": "^3.2.4"
+  }
+}

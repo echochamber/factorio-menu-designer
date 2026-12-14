@@ -1,0 +1,21 @@
+<fui-style name="offer_card" type="frame_style" parent="inside_shallow_frame" padding="10" />
+<fui-style name="offer_row" type="horizontal_flow_style" parent="horizontal_flow" horizontal_spacing="10" vertical_align="center" />
+
+<fui-frame name="market_window" direction="vertical" caption="Orbital Trade Offer">
+  <fui-frame direction="vertical" style="offer_card">
+    <fui-flow direction="horizontal" style="offer_row">
+      <fui-sprite-button name="offer_icon" sprite="item/electronic-circuit" number="200" tooltip="Electronic circuits" />
+      <fui-flow direction="vertical">
+        <fui-label caption="Circuit Shipment" />
+        <fui-progressbar name="stock_bar" value="0.72" />
+      </fui-flow>
+      <fui-button name="accept_btn" style="confirm_button" tags='{"action":"accept"}'>Accept</fui-button>
+    </fui-flow>
+    <fui-line direction="horizontal" />
+    <fui-table name="cost_grid" column-count="3">
+      <fui-label>Reward:</fui-label>
+      <fui-sprite-button sprite="item/copper-plate" number="400" />
+      <fui-button style="red_button" caption="Decline" />
+    </fui-table>
+  </fui-frame>
+</fui-frame>

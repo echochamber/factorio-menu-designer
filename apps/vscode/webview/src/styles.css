@@ -1,0 +1,332 @@
+@import '@factorio-menu-designer/workbench-ui/styles.css';
+
+#app {
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 auto;
+  min-height: 0;
+  width: 100%;
+  overflow: hidden;
+}
+
+.companion-topbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 6px 10px;
+  background: var(--panel);
+  border-bottom: 1px solid var(--border);
+  position: relative;
+  z-index: 20;
+  flex-wrap: wrap;
+}
+
+.companion-topbar .brand {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  flex: 1 1 auto;
+}
+
+.companion-topbar .brand-title {
+  font-weight: 700;
+  font-size: 13px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.companion-selection-badge {
+  background: rgb(232 155 45 / 0.14);
+  color: #ffd382;
+  border: 1px solid rgb(232 155 45 / 0.35);
+  border-radius: 3px;
+  padding: 1px 6px;
+  font-size: 11px;
+  max-width: 240px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.companion-topbar .toolbar-group {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.kit-menu-wrap {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+}
+
+.kit-menu-wrap[hidden] {
+  display: none;
+}
+
+.btn-kit-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  background: #1a211b;
+  border-color: rgb(116 196 92 / 0.35);
+  color: #bde6b0;
+}
+
+.btn-kit-pill:hover {
+  background: #212b23;
+  border-color: rgb(116 196 92 / 0.6);
+  color: #d6f5cc;
+}
+
+.kit-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: #74c45c;
+  flex-shrink: 0;
+}
+
+.kit-caret {
+  font-size: 10px;
+  opacity: 0.7;
+}
+
+.kit-dropdown-menu {
+  position: absolute;
+  top: calc(100% + 4px);
+  right: 0;
+  min-width: 178px;
+  background: #232327;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 4px;
+  box-shadow: 0 8px 24px rgb(0 0 0 / 0.55);
+  z-index: 80;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.kit-dropdown-menu[hidden] {
+  display: none;
+}
+
+.kit-dropdown-item {
+  background: transparent;
+  border: 0;
+  border-radius: 4px;
+  color: var(--text);
+  font: inherit;
+  font-size: 12px;
+  text-align: left;
+  padding: 6px 8px;
+  cursor: pointer;
+}
+
+.kit-dropdown-item:hover {
+  background: rgb(255 255 255 / 0.08);
+}
+
+.companion-topbar .sep {
+  width: 1px;
+  height: 14px;
+  background: var(--border);
+}
+
+.companion-main {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  background: var(--panel);
+}
+
+.companion-tabs {
+  flex-shrink: 0;
+}
+
+.companion-console-wrap {
+  border-top: 1px solid var(--border);
+  max-height: 200px;
+}
+
+.companion-console-wrap .lua-console-bar {
+  flex-wrap: wrap;
+}
+
+.companion-console-wrap.is-expanded {
+  max-height: 46vh;
+}
+
+.picker-backdrop {
+  position: fixed;
+  inset: 0;
+  background: rgb(0 0 0 / 0.45);
+  z-index: 50;
+}
+
+.picker-backdrop[hidden] {
+  display: none;
+}
+
+#companion-kit-status {
+  cursor: pointer;
+}
+
+.picker-tab-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 6px 8px;
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  flex-shrink: 0;
+}
+
+.picker-tab-header[hidden] {
+  display: none;
+}
+
+.picker-tab-close {
+  flex-shrink: 0;
+  margin-top: 2px;
+}
+
+.picker-snippet-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  min-width: 0;
+  flex: 1 1 auto;
+}
+
+.picker-snippet-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  padding: 1px 6px 1px 4px;
+  border-left: 3px solid transparent;
+  border-radius: 3px;
+}
+
+.picker-snippet-row[hidden] {
+  display: none;
+}
+
+.picker-snippet-row.is-context {
+  opacity: 0.56;
+}
+
+.picker-snippet-row.is-active {
+  background: rgb(232 155 45 / 0.12);
+  border-left-color: #e89b2d;
+  padding-top: 2px;
+  padding-bottom: 2px;
+}
+
+.picker-snippet-row.is-active.is-sprite {
+  background: rgb(127 209 201 / 0.12);
+  border-left-color: #7fd1c9;
+}
+
+.picker-snippet-line {
+  font-size: 11px;
+  font-weight: 600;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  color: var(--muted);
+  min-width: 34px;
+  text-align: right;
+  flex-shrink: 0;
+  user-select: none;
+}
+
+.picker-snippet-row.is-active .picker-snippet-line {
+  color: #ffd382;
+  font-weight: 700;
+}
+
+.picker-snippet-row.is-active.is-sprite .picker-snippet-line {
+  color: #a6ece5;
+}
+
+.picker-snippet-code {
+  font-size: 12px;
+  line-height: 1.4;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  color: var(--text);
+  white-space: pre;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.picker-snippet-mark-style {
+  background: rgb(232 155 45 / 0.28);
+  color: #ffe3b0;
+  border-radius: 2px;
+  outline: 1px solid rgb(232 155 45 / 0.85);
+  padding: 0 2px;
+}
+
+.picker-snippet-mark-sprite {
+  background: rgb(127 209 201 / 0.28);
+  color: #defaf7;
+  border-radius: 2px;
+  outline: 1px solid rgb(127 209 201 / 0.88);
+  padding: 0 2px;
+}
+
+/* Temporary left-column Picker Webview mode: fill tab cleanly with zero overlap */
+body[data-wv-mode="picker"] {
+  padding: 10px;
+  gap: 8px;
+  background: var(--bg);
+}
+
+body[data-wv-mode="picker"] #app {
+  gap: 8px;
+}
+
+body[data-wv-mode="picker"] .companion-topbar,
+body[data-wv-mode="picker"] .companion-main,
+body[data-wv-mode="picker"] .picker-backdrop,
+body[data-wv-mode="picker"] #btn-style-menu-expand,
+body[data-wv-mode="picker"] #btn-sprite-menu-expand {
+  display: none !important;
+}
+
+body[data-wv-mode="picker"] #picker-doc-callout {
+  position: static !important;
+  left: auto !important;
+  top: auto !important;
+  width: 100% !important;
+  max-width: none !important;
+  transform: none !important;
+  opacity: 1 !important;
+  pointer-events: auto !important;
+  flex-shrink: 0;
+}
+
+body[data-wv-mode="picker"] #style-menu-popover,
+body[data-wv-mode="picker"] #sprite-menu-popover,
+body[data-wv-mode="picker"] #font-menu-popover,
+body[data-wv-mode="picker"] #color-menu-popover {
+  position: static !important;
+  left: auto !important;
+  top: auto !important;
+  bottom: auto !important;
+  width: 100% !important;
+  height: auto !important;
+  max-height: none !important;
+  flex: 1 1 auto;
+  min-height: 0;
+  transform: none !important;
+  opacity: 1 !important;
+  box-shadow: none;
+}

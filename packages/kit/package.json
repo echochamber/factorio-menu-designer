@@ -1,0 +1,57 @@
+{
+  "name": "@echochamber/factorio-menu-designer-kit",
+  "version": "0.1.0",
+  "description": "Extract Factorio UI styles, sprites, fonts, and icons from a local Factorio install for browser prototyping.",
+  "license": "MIT",
+  "author": "Jason Schein (echochamber)",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/echochamber/factorio-menu-designer.git",
+    "directory": "packages/kit"
+  },
+  "homepage": "https://github.com/echochamber/factorio-menu-designer#readme",
+  "bugs": {
+    "url": "https://github.com/echochamber/factorio-menu-designer/issues"
+  },
+  "type": "module",
+  "bin": {
+    "factorio-menu-designer-kit": "./dist/bin.js",
+    "factorio-menu-designer": "./dist/bin.js",
+    "factorio-ui-kit": "./dist/bin.js"
+  },
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    },
+    "./style-types": {
+      "types": "./dist/style-types.d.ts",
+      "default": "./dist/style-types.js"
+    }
+  },
+  "files": [
+    "dist",
+    "README.md",
+    "LICENSE"
+  ],
+  "engines": {
+    "node": ">=22"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "scripts": {
+    "build": "tsc",
+    "test": "vitest run",
+    "prepublishOnly": "pnpm build && pnpm test"
+  },
+  "dependencies": {
+    "@echochamber/factorio-menu-designer": "workspace:*",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@types/node": "^24",
+    "typescript": "^5.8.3",
+    "vitest": "^3.2.4"
+  }
+}

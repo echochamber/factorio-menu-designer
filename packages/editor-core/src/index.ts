@@ -1,0 +1,88 @@
+export { diffLines, renderDiffHtml, type DiffLine } from './diff.js';
+export {
+  FACTORIO_DOCS,
+  lookupFactorioDoc,
+  searchFactorioDocs,
+  type DocCategory,
+  type DocField,
+  type FactorioDocEntry,
+} from './factorio-docs.js';
+export { formatLua, formatMarkup, highlightLuaToHtml } from './formatter.js';
+export {
+  ENUM_SUGGESTIONS_BY_ATTR,
+  FACTORIO_FONTS,
+  FACTORIO_UI_COLORS,
+  ICON_PREFIX_ABBREV,
+  PAGE_SIZE,
+  SCALE_STEPS,
+  abbreviateIconPath,
+  applySpriteToElement,
+  applyStyleDefProp,
+  applyStyleToElement,
+  computeAttributeEditSpan,
+  findElementAtCursor,
+  findEnumPropAtCursor,
+  findExtraSpriteAttrAtCursor,
+  findRichTextCursorContext,
+  findStyleDefAtCursor,
+  formatIconCategoryLabel,
+  fuzzyScore,
+  fuzzyScoreAny,
+  iconCategoryPrefix,
+  isEditableEventTarget,
+  isStyleCompatibleWithSelection,
+  nextScale,
+  paginate,
+  resolveSlashSearchTarget,
+  type AttributeEditResult,
+  type EnumPropAtCursor,
+  type ExtraSpriteAttrAtCursor,
+  type PageResult,
+  type RichTextCursorContext,
+  type SearchShortcutCandidate,
+  type SelectedElement,
+  type StyleDefAtCursor,
+} from './picker-utils.js';
+export {
+  DEFAULT_TEST_LUA,
+  SAMPLES,
+  type SampleBlueprint,
+} from './samples.js';
+export {
+  SPRITE_TABS,
+  availableSpriteTabs,
+  buildSpriteCatalog,
+  groupSpritesForTab,
+  searchSpriteCatalog,
+  subgroupIdForSprite,
+  tabIdForSprite,
+  type SpriteCatalogItem,
+  type SpriteSubgroup,
+  type SpriteTabDef,
+} from './sprite-organizer.js';
+export {
+  MEANINGFUL_PREVIEW_STYLE_TYPES,
+  buildPreviewNodeForStyle,
+  cloneDocWithNodePatch,
+  collectSpritesInDoc,
+  isStylePreviewMeaningful,
+  renderStyleSwatchHtml,
+} from './style-preview.js';
+export {
+  WIREFRAME_CATALOG,
+} from './wireframe-catalog.js';
+export {
+  MemoryStorageAdapter,
+  isHostToWorkbenchMessage,
+  isWorkbenchToHostMessage,
+  type AnchorRectLike,
+  type HostToWorkbenchMessage,
+  type PickerOpenMode,
+  type PickerOpenRequest,
+  type PickerSourceSnippet,
+  type PickerSourceSnippetLine,
+  type TextEditSpan,
+  type WorkbenchHostBridge,
+  type WorkbenchStorageAdapter,
+  type WorkbenchToHostMessage,
+} from './protocol.js';

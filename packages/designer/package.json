@@ -1,0 +1,51 @@
+{
+  "name": "@echochamber/factorio-menu-designer",
+  "version": "0.1.0",
+  "description": "Factorio-constrained UI menu DSL, validator, browser preview renderer, and control.lua / data.lua generator.",
+  "license": "MIT",
+  "author": "Jason Schein (echochamber)",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/echochamber/factorio-menu-designer.git",
+    "directory": "packages/designer"
+  },
+  "homepage": "https://github.com/echochamber/factorio-menu-designer#readme",
+  "bugs": {
+    "url": "https://github.com/echochamber/factorio-menu-designer/issues"
+  },
+  "type": "module",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    },
+    "./style-types": {
+      "types": "./dist/style-types.d.ts",
+      "default": "./dist/style-types.js"
+    }
+  },
+  "files": [
+    "dist",
+    "README.md",
+    "LICENSE"
+  ],
+  "engines": {
+    "node": ">=22"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "scripts": {
+    "build": "tsc",
+    "test": "vitest run",
+    "prepublishOnly": "pnpm build && pnpm test"
+  },
+  "dependencies": {
+    "yaml": "^2.9.1",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "typescript": "^5.8.3",
+    "vitest": "^3.2.4"
+  }
+}

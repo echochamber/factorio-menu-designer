@@ -1,0 +1,212 @@
+{
+  "type": "readme",
+  "name": "Factorio Menu Designer",
+  "what": "Design Factorio 2.0 mod menus in HTML, YAML, or Lua, preview them with local game art, and emit control.lua and data.lua.",
+  "for": "Built for Factorio mod authors running the local Chromium workbench or using the menu compiler libraries.",
+  "agents": "AGENTS.md",
+  "elsewhere": [
+    {
+      "if": "You want to inspect GUIs live inside Factorio",
+      "go": "browse the [Factorio Mod Portal](https://mods.factorio.com/) for an in-game inspector."
+    },
+    {
+      "if": "You want VS Code extension setup instead of the browser workbench",
+      "go": "skip this page and read [apps/vscode/README.md](apps/vscode/README.md)."
+    },
+    {
+      "if": "You want only the CLI asset extractor",
+      "go": "read [packages/kit/README.md](packages/kit/README.md)."
+    }
+  ],
+  "visitors": [
+    {
+      "who": "A Factorio mod author who wants to design a mod dialog with live styles and export control.lua",
+      "stays": true
+    },
+    {
+      "who": "A player looking for a mod that inspects existing Factorio GUIs inside the running game",
+      "stays": false
+    },
+    {
+      "who": "A mod author who already uses VS Code and wants setup instructions for the VS Code extension",
+      "stays": false
+    }
+  ],
+  "questions": [
+    {
+      "q": "How do you extract Factorio styles and icons locally and start the browser workbench?",
+      "a": "Run pnpm install, pnpm check, pnpm extract:examples, and pnpm dev:playground, then open ./examples/out and ./examples in Chromium."
+    },
+    {
+      "q": "Are Factorio graphics or icons committed in this repository?",
+      "a": "No. Zero game art is shipped; every user extracts styles, fonts, and icons locally from their own Factorio installation."
+    },
+    {
+      "q": "What outputs does Factorio Menu Designer generate from a menu prototype?",
+      "a": "It emits control.lua (vanilla or flib_gui) and data.lua custom gui-style definitions, validated against Factorio gui-style schemas and pack.json."
+    },
+    {
+      "q": "What license covers this code and who owns extracted Factorio assets?",
+      "a": "The repository code is licensed under MIT; extracted Factorio graphics, icons, fonts, and style tables remain Wube Software Ltd. property."
+    }
+  ],
+  "sections": [
+    {
+      "id": "quick-start",
+      "heading": "Quick start",
+      "lead": "Install the workspace, extract styles from your local Factorio installation, and launch the Chromium workbench.",
+      "blocks": [
+        {
+          "type": "commands",
+          "lines": [
+            {
+              "run": "pnpm install",
+              "does": "Install workspace dependencies"
+            },
+            {
+              "run": "pnpm check",
+              "does": "Build packages and run all checks"
+            },
+            {
+              "run": "pnpm extract:examples",
+              "does": "Extract local Factorio assets into examples/out"
+            },
+            {
+              "run": "pnpm dev:playground",
+              "does": "Start the Chromium browser workbench"
+            }
+          ]
+        },
+        {
+          "type": "steps",
+          "items": [
+            {
+              "do": "Open the extracted kit",
+              "detail": "In Chromium, click Open Kit and pick `examples/out`. Assets stay local in memory as Blob URLs."
+            },
+            {
+              "do": "Watch a prototypes folder",
+              "detail": "Click Watch Folder and select `examples` to reload the live preview and Lua output on every save."
+            }
+          ]
+        },
+        {
+          "type": "note",
+          "text": "The workbench runs in wireframe mode without an extracted kit, and needs Node 22 or newer for CLI extraction."
+        }
+      ]
+    },
+    {
+      "id": "workspace-packages",
+      "heading": "Workspace packages",
+      "lead": "Libraries and apps separate pure core logic, local extraction, portable preview UI, and host shells.",
+      "blocks": [
+        {
+          "type": "table",
+          "columns": [
+            "Directory",
+            "Role",
+            "Guide"
+          ],
+          "rows": [
+            [
+              "`packages/designer`",
+              "HTML, YAML, and Lua parser, validator, preview renderer, and emitters",
+              "[designer README](packages/designer/README.md)"
+            ],
+            [
+              "`packages/kit`",
+              "Node 22+ CLI extracting Factorio styles, fonts, and icons locally",
+              "[kit README](packages/kit/README.md)"
+            ],
+            [
+              "`packages/editor-core`",
+              "Pure cursor AST tools, formatters, offline docs, diffs, and protocol",
+              "[architecture](docs/architecture.md)"
+            ],
+            [
+              "`packages/workbench-ui`",
+              "Portable live preview, visual pickers, and Lua 5.4 sandbox",
+              "[architecture](docs/architecture.md)"
+            ],
+            [
+              "`apps/playground`",
+              "Standalone Chromium workbench with CodeMirror 6 and folder watching",
+              "[architecture](docs/architecture.md)"
+            ],
+            [
+              "`apps/vscode`",
+              "VS Code extension pairing native buffers with the companion preview",
+              "[VS Code README](apps/vscode/README.md)"
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "lua-output",
+      "heading": "How prototypes compile to Lua",
+      "lead": "Author layouts with Factorio LuaGuiElement primitives and optional custom style tags, then export mod code.",
+      "blocks": [
+        {
+          "type": "list",
+          "items": [
+            {
+              "name": "control.lua output",
+              "says": "Emits `M.build(parent)` using vanilla `parent.add` calls or `flib_gui.add` tables."
+            },
+            {
+              "name": "data.lua output",
+              "says": "Emits `data.raw[\"gui-style\"].default` entries for every custom `<fui-style>` tag."
+            },
+            {
+              "name": "Schema validation",
+              "says": "Checks style properties, parent types, and sprite paths against Factorio schemas and `pack.json`."
+            }
+          ]
+        },
+        {
+          "type": "code",
+          "lang": "html",
+          "caption": "A minimal menu prototype with a custom style and sprite button.",
+          "code": "<fui-style name=\"card\" type=\"frame_style\" parent=\"inside_shallow_frame\" />\n<fui-frame name=\"market_win\" direction=\"vertical\" caption=\"Trade Offer\">\n  <fui-flow direction=\"horizontal\" style=\"card\">\n    <fui-sprite-button sprite=\"item/iron-plate\" number=\"50\" />\n    <fui-label>Iron plates</fui-label>\n    <fui-button name=\"accept_btn\" style=\"confirm_button\">Accept</fui-button>\n  </fui-flow>\n</fui-frame>"
+        }
+      ]
+    },
+    {
+      "id": "license-and-assets",
+      "heading": "License and Factorio assets",
+      "lead": "Code in this repository uses the MIT License; extracted Factorio art remains local and unshipped.",
+      "blocks": [
+        {
+          "type": "text",
+          "text": "Code in this repository is licensed under the MIT License in [LICENSE](LICENSE). Zero game art is shipped in git or npm packages, enforced by `tools/checks/asset-guard.mjs`."
+        },
+        {
+          "type": "text",
+          "text": "Factorio Menu Designer is unaffiliated with Wube Software Ltd. Game graphics, icons, fonts, and style tables extracted locally remain Wube Software Ltd. property under Factorio Terms of Service; do not commit or redistribute them."
+        },
+        {
+          "type": "links",
+          "items": [
+            {
+              "to": "docs/architecture.md",
+              "title": "Architecture guide",
+              "for": "Layer boundaries, runtime purity walls, and guardrail scripts."
+            },
+            {
+              "to": "docs/vscode-extension.md",
+              "title": "VS Code extension architecture",
+              "for": "Extension host isolation, webview CSP, and IPC protocol."
+            },
+            {
+              "to": "AGENTS.md",
+              "title": "Agent instructions",
+              "for": "Commands and invariants for coding agents modifying this repo."
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

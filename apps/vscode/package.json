@@ -1,0 +1,203 @@
+{
+  "name": "@factorio-menu-designer/vscode",
+  "displayName": "Factorio Menu Designer",
+  "description": "Live Factorio 2.0 GUI preview, visual Style/Sprite/Font/Color pickers, interactive wasmoon Lua testing, and control.lua / data.lua generation inside VS Code.",
+  "version": "0.1.0",
+  "private": true,
+  "publisher": "echochamber",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/echochamber/factorio-menu-designer.git",
+    "directory": "apps/vscode"
+  },
+  "homepage": "https://github.com/echochamber/factorio-menu-designer#readme",
+  "bugs": {
+    "url": "https://github.com/echochamber/factorio-menu-designer/issues"
+  },
+  "type": "module",
+  "engines": {
+    "vscode": "^1.96.0",
+    "node": ">=22"
+  },
+  "categories": [
+    "Visualization",
+    "Other"
+  ],
+  "main": "./dist/extension.cjs",
+  "activationEvents": [
+    "onLanguage:html",
+    "onLanguage:yaml",
+    "onLanguage:lua",
+    "workspaceContains:**/*.fui.*"
+  ],
+  "contributes": {
+    "commands": [
+      {
+        "command": "factorioMenuDesigner.openPreview",
+        "title": "Factorio Menu Designer: Open Live Preview Beside",
+        "icon": "$(open-preview)"
+      },
+      {
+        "command": "factorioMenuDesigner.pickStyle",
+        "title": "Factorio Menu Designer: Pick Style..."
+      },
+      {
+        "command": "factorioMenuDesigner.pickSprite",
+        "title": "Factorio Menu Designer: Pick Sprite..."
+      },
+      {
+        "command": "factorioMenuDesigner.pickFont",
+        "title": "Factorio Menu Designer: Pick Font..."
+      },
+      {
+        "command": "factorioMenuDesigner.pickColor",
+        "title": "Factorio Menu Designer: Pick Color..."
+      },
+      {
+        "command": "factorioMenuDesigner.insertRichTextIcon",
+        "title": "Factorio Menu Designer: Insert Rich-Text Icon..."
+      },
+      {
+        "command": "factorioMenuDesigner.convertFormat",
+        "title": "Factorio Menu Designer: Convert Format (HTML / YAML / Lua DSL)..."
+      },
+      {
+        "command": "factorioMenuDesigner.saveCheckpoint",
+        "title": "Factorio Menu Designer: Save Checkpoint",
+        "icon": "$(bookmark)"
+      },
+      {
+        "command": "factorioMenuDesigner.restoreCheckpoint",
+        "title": "Factorio Menu Designer: Restore Checkpoint"
+      },
+      {
+        "command": "factorioMenuDesigner.diffControlLua",
+        "title": "Factorio Menu Designer: Diff Generated control.lua",
+        "icon": "$(diff)"
+      },
+      {
+        "command": "factorioMenuDesigner.diffDataLua",
+        "title": "Factorio Menu Designer: Diff Generated data.lua"
+      },
+      {
+        "command": "factorioMenuDesigner.openDocs",
+        "title": "Factorio Menu Designer: Open Factorio 2.0 Quick Reference"
+      },
+      {
+        "command": "factorioMenuDesigner.openTestLua",
+        "title": "Factorio Menu Designer: Open / Create Sibling *.preview.lua"
+      },
+      {
+        "command": "factorioMenuDesigner.extractKit",
+        "title": "Factorio Menu Designer: Extract Kit from Local Factorio"
+      },
+      {
+        "command": "factorioMenuDesigner.selectKitFolder",
+        "title": "Factorio Menu Designer: Select Extracted Kit Folder..."
+      },
+      {
+        "command": "factorioMenuDesigner.newBlueprint",
+        "title": "Factorio Menu Designer: New Factorio Menu"
+      }
+    ],
+    "menus": {
+      "editor/title": [
+        {
+          "command": "factorioMenuDesigner.openPreview",
+          "when": "factorioMenuDesigner.isBlueprintEditor",
+          "group": "navigation@1"
+        }
+      ],
+      "editor/context": [
+        {
+          "command": "factorioMenuDesigner.openPreview",
+          "when": "factorioMenuDesigner.isBlueprintEditor",
+          "group": "factorioMenuDesigner@1"
+        },
+        {
+          "command": "factorioMenuDesigner.pickStyle",
+          "when": "factorioMenuDesigner.isBlueprintEditor",
+          "group": "factorioMenuDesigner@2"
+        },
+        {
+          "command": "factorioMenuDesigner.pickSprite",
+          "when": "factorioMenuDesigner.isBlueprintEditor",
+          "group": "factorioMenuDesigner@3"
+        },
+        {
+          "command": "factorioMenuDesigner.convertFormat",
+          "when": "factorioMenuDesigner.isBlueprintEditor",
+          "group": "factorioMenuDesigner@4"
+        }
+      ]
+    },
+    "keybindings": [
+      {
+        "command": "factorioMenuDesigner.openPreview",
+        "key": "ctrl+alt+p",
+        "mac": "cmd+alt+p",
+        "when": "factorioMenuDesigner.isBlueprintEditor"
+      },
+      {
+        "command": "factorioMenuDesigner.pickStyle",
+        "key": "ctrl+alt+s",
+        "mac": "cmd+alt+s",
+        "when": "factorioMenuDesigner.isBlueprintEditor"
+      },
+      {
+        "command": "factorioMenuDesigner.pickSprite",
+        "key": "ctrl+alt+i",
+        "mac": "cmd+alt+i",
+        "when": "factorioMenuDesigner.isBlueprintEditor"
+      }
+    ],
+    "configuration": {
+      "title": "Factorio Menu Designer",
+      "properties": {
+        "factorioMenuDesigner.kitPath": {
+          "type": "string",
+          "default": "",
+          "description": "Path to an extracted Factorio UI kit directory containing pack.json and kit.css."
+        },
+        "factorioMenuDesigner.factorioPath": {
+          "type": "string",
+          "default": "",
+          "description": "Optional path to a local Factorio binary (passed as FACTORIO_BIN when extracting kit assets)."
+        },
+        "factorioMenuDesigner.luaEmitFormat": {
+          "type": "string",
+          "enum": [
+            "vanilla",
+            "flib"
+          ],
+          "default": "vanilla",
+          "description": "Default control.lua generator output style."
+        },
+        "factorioMenuDesigner.codeLens.enabled": {
+          "type": "boolean",
+          "default": true,
+          "description": "Show the top-of-file Factorio Menu Designer action CodeLens bar."
+        }
+      }
+    }
+  },
+  "scripts": {
+    "build": "tsc -p ext/tsconfig.json --noEmit && tsc -p webview/tsconfig.json --noEmit && node esbuild.config.mjs",
+    "test": "vitest run",
+    "package:vsix": "npx --yes @vscode/vsce package --no-dependencies"
+  },
+  "devDependencies": {
+    "@echochamber/factorio-menu-designer": "workspace:*",
+    "@echochamber/factorio-menu-designer-kit": "workspace:*",
+    "@factorio-menu-designer/editor-core": "workspace:*",
+    "@factorio-menu-designer/workbench-ui": "workspace:*",
+    "@types/node": "^24",
+    "@types/vscode": "^1.96.0",
+    "esbuild": "^0.25.0",
+    "typescript": "^5.8.3",
+    "vite": "^6.2.0",
+    "vitest": "^3.2.4",
+    "wasmoon": "^1.16.0"
+  }
+}

@@ -1,0 +1,11 @@
+node_modules/
+dist/
+packages/*/dist/
+apps/*/dist/
+examples/out/
+.factorio-ui-kit/
+.factorio-ui-kit-cache/
+out/
+*.tsbuildinfo
+*.vsix
+.DS_Store
