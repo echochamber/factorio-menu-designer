@@ -65,7 +65,7 @@ describe('VS Code blueprint recognition and sibling *.preview.lua pairing', () =
 describe('VS Code Extension Host language intelligence', () => {
   it('validates starter samples cleanly and flags unknown sprites, incompatible styles, and parse errors', () => {
     for (const sample of SAMPLES) {
-      const { doc, diagnostics } = computeDiagnostics(sample.source, 'html', WIREFRAME_CATALOG);
+      const { doc, diagnostics } = computeDiagnostics(sample.source, 'lua', WIREFRAME_CATALOG);
       expect(doc.diagnostics).toEqual([]);
       expect(diagnostics).toEqual([]);
     }

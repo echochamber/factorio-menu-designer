@@ -133,7 +133,7 @@ let watchedFiles: string[] = [];
 let activeSourceKind: 'example' | 'file' = 'example';
 let activeExampleId = SAMPLES[0]!.id;
 let activeProtoFile: string | null = null;
-let activeBlueprintFormat: BlueprintFormat = 'html';
+let activeBlueprintFormat: BlueprintFormat = 'lua';
 let diskWatcher: WatchStop | null = null;
 let diskDirty = false;
 let toastTimer: ReturnType<typeof setTimeout> | undefined;
@@ -213,7 +213,7 @@ function loadCheckpoint(): SavedCheckpoint | null {
       return null;
     }
     const format: BlueprintFormat =
-      parsed.format === 'yaml' || parsed.format === 'lua' ? parsed.format : 'html';
+      parsed.format === 'html' || parsed.format === 'yaml' ? parsed.format : 'lua';
     cachedCheckpoint = { source: parsed.source, format, savedAt: Number(parsed.savedAt) || Date.now() };
     return cachedCheckpoint;
   } catch {
@@ -310,8 +310,8 @@ function loadTestLuaForContext() {
 function formatForFileName(name: string): BlueprintFormat {
   const lower = name.toLowerCase();
   if (lower.endsWith('.yaml') || lower.endsWith('.yml')) return 'yaml';
-  if (lower.endsWith('.lua')) return 'lua';
-  return 'html';
+  if (lower.endsWith('.html') || lower.endsWith('.htm')) return 'html';
+  return 'lua';
 }
 
 function setBlueprintFormat(next: BlueprintFormat, convertBuffer: boolean) {
@@ -394,7 +394,7 @@ function rebuildSourceSelect() {
         fileGroup.appendChild(new Option(f, `file:${f}`));
       }
     } else {
-      const emptyOpt = new Option('(no *.fui.html files)', '');
+      const emptyOpt = new Option('(no *.fui.lua files)', '');
       emptyOpt.disabled = true;
       fileGroup.appendChild(emptyOpt);
     }
@@ -917,7 +917,7 @@ function wireEvents() {
     storageAdapter.removeItem(EXAMPLE_SOURCE_PREFIX + sample.id);
     workbench.resetWindowDrag();
     workbench.clearPreviewState();
-    setBlueprintFormat('html', false);
+    setBlueprintFormat(detectBlueprintFormat(sample.source), false);
     markupEditor.setValue(sample.source, 0);
     renderBlueprint();
     showToast(`Reset ${sample.label}`);
@@ -1156,7 +1156,7 @@ async function init() {
     parent: sourceEditorHost,
     lang: activeBlueprintFormat,
     initialValue: initialMarkup,
-    ariaLabel: 'Menu HTML editor',
+    ariaLabel: 'Menu Lua editor',
     onChange: () => {
       schedulePersistEditorBuffer();
       scheduleRenderBlueprint();

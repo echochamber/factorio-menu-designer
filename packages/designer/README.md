@@ -1,21 +1,37 @@
 # When you need `@echochamber/factorio-menu-designer`
 
-Use `@echochamber/factorio-menu-designer` when you want to parse constrained Factorio menu layouts (`HTML`, `YAML`, or `flib_gui` Lua DSL), validate `<fui-*>` trees and `<fui-style>` definitions against Factorio's `gui-style` schema, render HTML live previews compatible with `kit.css`, or emit `control.lua` and `data.lua`. If you need to extract `pack.json` and `kit.css` from a local Factorio install first, use [`@echochamber/factorio-menu-designer-kit`](../kit/README.md).
+Use `@echochamber/factorio-menu-designer` when you want to parse constrained Factorio menu layouts (`flib_gui` Lua DSL by default, plus optional `HTML` and `YAML`), validate element trees and custom style definitions against Factorio's `gui-style` schema, render HTML live previews compatible with `kit.css`, or emit `control.lua` and `data.lua`. If you need to extract `pack.json` and `kit.css` from a local Factorio install first, use [`@echochamber/factorio-menu-designer-kit`](../kit/README.md).
 
 Zero Node or DOM globals: runs cleanly in Node, browsers, and VS Code Webviews.
 
 ## Example
 
-```html
-<fui-style name="market_card" type="frame_style" parent="inside_shallow_frame" padding="8" />
-
-<fui-frame name="root" direction="vertical" caption="Market Offer">
-  <fui-flow direction="horizontal" style="market_card">
-    <fui-sprite-button sprite="item/iron-plate" number="50" />
-    <fui-label>Iron plates</fui-label>
-    <fui-button name="accept_btn" style="confirm_button">Accept</fui-button>
-  </fui-flow>
-</fui-frame>
+```lua
+return {
+  styles = {
+    market_card = {
+      type = "frame_style",
+      parent = "inside_shallow_frame",
+      padding = 8,
+    },
+  },
+  type = "frame",
+  name = "root",
+  direction = "vertical",
+  caption = "Market Offer",
+  children = {
+    {
+      type = "flow",
+      direction = "horizontal",
+      style = "market_card",
+      children = {
+        { type = "sprite-button", sprite = "item/iron-plate", number = 50 },
+        { type = "label", caption = "Iron plates" },
+        { type = "button", name = "accept_btn", style = "confirm_button", caption = "Accept" },
+      },
+    },
+  },
+}
 ```
 
 ```ts

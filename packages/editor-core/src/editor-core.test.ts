@@ -192,8 +192,8 @@ describe('formatMarkup, formatLua, and highlightLuaToHtml', () => {
     ].join('\n'));
 
     for (const s of SAMPLES) {
-      const once = formatMarkup(s.source);
-      expect(formatMarkup(once)).toBe(once);
+      const once = formatLua(s.source);
+      expect(formatLua(once)).toBe(once);
     }
   });
 

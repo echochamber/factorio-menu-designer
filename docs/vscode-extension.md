@@ -6,7 +6,7 @@ Read this page when modifying how the VS Code extension integrates native langua
 
 The VS Code extension keeps native text editing intact while mounting `@factorio-menu-designer/workbench-ui` in a companion Webview panel:
 
-- **Native editing stays intact:** Authors edit `*.fui.{html,yaml,yml,lua}` (or files with `@fui-menu` / `@fui-blueprint` in the first 5 lines) in regular VS Code text buffers with standard `html`, `yaml`, and `lua` language IDs, preserving keybindings, AI edits, Git gutters, formatting, and atomic Undo/Redo via `vscode.WorkspaceEdit`.
+- **Native editing stays intact:** Authors edit `*.fui.{lua,html,yaml,yml}` (or files with `@fui-menu` / `@fui-blueprint` in the first 5 lines) in regular VS Code text buffers with standard `lua`, `html`, and `yaml` language IDs, preserving keybindings, AI edits, Git gutters, formatting, and atomic Undo/Redo via `vscode.WorkspaceEdit`.
 - **Direct workspace access:** The Extension Host reads local files on every buffer edit (`onDidChangeTextDocument`) and pairs sibling `<name>.preview.lua` files for `wasmoon` testing without browser folder permission prompts.
 - **Shared preview and pickers:** Mounting `@factorio-menu-designer/workbench-ui` inside the Companion Webview keeps Factorio 2.0 widgets, rich text, Live Preview, `wasmoon` Lua execution, visual pickers, and `control.lua` / `data.lua` diffs in sync with `apps/playground`.
 
@@ -56,7 +56,7 @@ sequenceDiagram
   participant Ext as "apps/vscode/ext (Extension Host)"
   participant WV as "apps/vscode/webview (workbench-ui)"
 
-  Editor->>Ext: Open .fui.html or run "Open Live Preview Beside"
+  Editor->>Ext: Open .fui.lua or run "Open Live Preview Beside"
   Ext->>WV: Create WebviewPanel + localResourceRoots (dist/webview + kitDir + globalStorage)
   WV-->>Ext: { type: "workbench/ready" }
   Ext->>WV: { type: "kit/loaded", baseUri: asWebviewUri(kitDir), label, wasmUri }
@@ -93,7 +93,7 @@ Because `packages/editor-core` compiles under ES2023 with zero DOM or Node impor
 | `HoverProvider` | `lookupFactorioDoc` | Markdown docs on `<fui-*>`, style specs, and properties |
 | `CompletionItemProvider` | `ELEMENT_TYPES`, `isStyleTypeCompatible`, `ENUM_SUGGESTIONS_BY_ATTR`, `abbreviateIconPath` | Type-compatible styles and `i/` / `e/` / `u/` abbreviated icon paths |
 | `CodeActionProvider` + `CodeLensProvider` | `findElementAtCursor`, `findStyleDefAtCursor`, `findExtraSpriteAttrAtCursor`, `findRichTextCursorContext` | Line-0 CodeLens bar and `Cmd+.` actions for pickers and format conversion |
-| `DocumentFormattingEditProvider` | `formatMarkup`, `formatLua`, `serializeBlueprint` | Format Document (`Shift+Alt+F`) for `.fui.html`, `.fui.yaml`, and `.fui.lua` |
+| `DocumentFormattingEditProvider` | `formatLua`, `formatMarkup`, `serializeBlueprint` | Format Document (`Shift+Alt+F`) for `.fui.lua`, `.fui.html`, and `.fui.yaml` |
 | `TextDocumentContentProvider` + `vscode.diff` | `emitControlLua`, `emitDataLua` | Read-only `fui-generated://` virtual files for native diff views |
 
 ## Webview Security and Kit Extraction

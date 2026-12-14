@@ -67,14 +67,14 @@ export function findBlueprintForPreviewLua(
   if (!isPreviewLuaFileName(previewPath)) return null;
   const stem = previewPath.replace(STRIP_PREVIEW_EXT_RE, '');
   const candidates = [
+    `${stem}.fui.lua`,
     `${stem}.fui.html`,
     `${stem}.fui.yaml`,
     `${stem}.fui.yml`,
-    `${stem}.fui.lua`,
+    `${stem}.lua`,
     `${stem}.html`,
     `${stem}.yaml`,
     `${stem}.yml`,
-    `${stem}.lua`,
   ];
   for (const cand of candidates) {
     if (fileExists(cand)) return cand;

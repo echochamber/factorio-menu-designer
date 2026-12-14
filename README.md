@@ -1,6 +1,6 @@
 # Factorio Menu Designer
 
-Design Factorio 2.0 mod menus in HTML, YAML, or Lua, preview them with local game art, and emit control.lua and data.lua.
+Design Factorio 2.0 mod menus in flib_gui Lua (plus optional HTML and YAML), preview with local game art, and emit control.lua and data.lua.
 
 Built for Factorio mod authors using either the VS Code extension or the standalone Chromium workbench.
 
@@ -17,7 +17,7 @@ Edit menu files natively in VS Code, Cursor, Windsurf, Antigravity, or VSCodium 
 1. Install the extension
    Search Factorio Menu Designer (`echochamber.factorio-menu-designer`) in Marketplace or Open VSX, or install a `.vsix` from [Releases](https://github.com/echochamber/factorio-menu-designer/releases).
 2. Open a menu file and preview
-   Open a `*.fui.*` file or run New Factorio Menu, then press `Cmd+Alt+P` (`Ctrl+Alt+P`).
+   Open a `*.fui.lua` file (or optional `*.fui.html` / `*.fui.yaml`), or run New Factorio Menu, then press `Cmd+Alt+P` (`Ctrl+Alt+P`).
 3. Extract local Factorio art
    Click Extract Kit in the preview header; wireframe mode works without a local Factorio install.
 
@@ -46,7 +46,7 @@ Libraries and apps separate pure core logic, local extraction, portable preview 
 
 | Directory | Role | Guide |
 | --- | --- | --- |
-| `packages/designer` | HTML, YAML, and Lua parser, validator, preview renderer, and emitters | [designer README](packages/designer/README.md) |
+| `packages/designer` | Lua (default), HTML, and YAML parser, validator, preview renderer, and emitters | [designer README](packages/designer/README.md) |
 | `packages/kit` | Node 22+ CLI extracting Factorio styles, fonts, and icons locally | [kit README](packages/kit/README.md) |
 | `packages/editor-core` | Pure cursor AST tools, formatters, offline docs, diffs, and protocol | [architecture](docs/architecture.md) |
 | `packages/workbench-ui` | Portable live preview, visual pickers, and Lua 5.4 sandbox | [architecture](docs/architecture.md) |
@@ -55,23 +55,30 @@ Libraries and apps separate pure core logic, local extraction, portable preview 
 
 ## How prototypes compile to Lua
 
-Author layouts with Factorio LuaGuiElement primitives and optional custom style tags, then export mod code.
+Author menus in flib_gui Lua (with optional HTML and YAML conversion) using Factorio LuaGuiElement primitives, then export mod code.
 
 - **control.lua output:** Emits `M.build(parent)` using vanilla `parent.add` calls or `flib_gui.add` tables.
-- **data.lua output:** Emits `data.raw["gui-style"].default` entries for every custom `<fui-style>` tag.
+- **data.lua output:** Emits `data.raw["gui-style"].default` entries for every custom `styles` block.
 - **Schema validation:** Checks style properties, parent types, and sprite paths against Factorio schemas and `pack.json`.
 
-A minimal menu prototype with a custom style and sprite button.
+A minimal Lua menu prototype with a custom style and sprite button.
 
-```html
-<fui-style name="card" type="frame_style" parent="inside_shallow_frame" />
-<fui-frame name="market_win" direction="vertical" caption="Trade Offer">
-  <fui-flow direction="horizontal" style="card">
-    <fui-sprite-button sprite="item/iron-plate" number="50" />
-    <fui-label>Iron plates</fui-label>
-    <fui-button name="accept_btn" style="confirm_button">Accept</fui-button>
-  </fui-flow>
-</fui-frame>
+```lua
+return {
+  styles = {
+    card = { type = "frame_style", parent = "inside_shallow_frame" },
+  },
+  type = "frame", name = "market_win", direction = "vertical",
+  caption = "Trade Offer",
+  children = {
+    { type = "sprite-button", sprite = "item/iron-plate", number = 50 },
+    { type = "label", caption = "Iron plates" },
+    {
+      type = "button", name = "accept_btn",
+      style = "confirm_button", caption = "Accept",
+    },
+  },
+}
 ```
 
 ## License and Factorio assets

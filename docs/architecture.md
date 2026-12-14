@@ -7,7 +7,7 @@ Read this page when you are deciding where new code belongs, adding a workspace 
 Every prototype feature in **Factorio Menu Designer** (parsing, schema validation, Lua codegen, formatting, offline API docs, visual Style/Sprite/Font/Color pickers, live Factorio 2.0 widgets, and interactive `wasmoon` testing) ships once and works across both runtime hosts:
 
 1. **Standalone Chromium Workbench** (`apps/playground`): owns CodeMirror 6, File System Access API (`LocalFolderAssetProvider`), `watchDirectory`, IndexedDB handle persistence, and `localStorage`.
-2. **VS Code Extension** (`apps/vscode/ext` + `apps/vscode/webview`): lets VS Code's native buffer own `*.fui.{html,yaml,yml,lua}` (and `@fui-menu` / `@fui-blueprint`) text editing, diagnostics, hover, completion, and formatting, while a companion Webview mounts `@factorio-menu-designer/workbench-ui` directly.
+2. **VS Code Extension** (`apps/vscode/ext` + `apps/vscode/webview`): lets VS Code's native buffer own `*.fui.{lua,html,yaml,yml}` (and `@fui-menu` / `@fui-blueprint`) text editing, diagnostics, hover, completion, and formatting, while a companion Webview mounts `@factorio-menu-designer/workbench-ui` directly.
 
 ## Directed Layer Graph
 
@@ -84,7 +84,7 @@ To share UI features between Chromium and VS Code without duplicating DOM or pic
 
 | Kind of Change | Target Package | Reason |
 | :--- | :--- | :--- |
-| `<fui-*>` syntax, YAML/Lua parser, validator, preview HTML renderer, Lua emitters, `style-types` | `packages/designer` | Shared across all npm consumers, CLI, Browser, and VS Code |
+| Lua DSL (default), optional `<fui-*>` HTML / YAML parser, validator, preview HTML renderer, Lua emitters, `style-types` | `packages/designer` | Shared across all npm consumers, CLI, Browser, and VS Code |
 | Factorio `--dump-data` extraction, PNG atlas decoding, CSS compilation | `packages/kit` | Node-only CLI pipeline |
 | Cursor element detection, `TextEditSpan` edits, formatters, offline Factorio docs, line diffing, sprite taxonomy, swatch helpers, IPC message contracts | `packages/editor-core` | Needed by both VS Code Extension Host (Node) and Webview / Browser |
 | Interactive preview state, `wasmoon` sandbox, Style/Sprite/Font/Color pickers, Quick Reference modal, Icons/Styles catalog browsers, `UriBaseAssetProvider`, shared CSS | `packages/workbench-ui` | Shared UI mounted by both `apps/playground` and `apps/vscode/webview` |

@@ -1,7 +1,7 @@
 {
   "type": "readme",
   "name": "Factorio Menu Designer",
-  "what": "Design Factorio 2.0 mod menus in HTML, YAML, or Lua inside VS Code, preview them with local game art, and emit Lua.",
+  "what": "Design Factorio 2.0 mod menus in flib_gui Lua (or optional HTML/YAML) in VS Code, preview with local game art, and emit Lua.",
   "for": "Built for Factorio mod authors editing menus in VS Code, Cursor, Windsurf, Antigravity, or VSCodium.",
   "elsewhere": [
     {
@@ -34,7 +34,7 @@
     },
     {
       "q": "What file formats and shortcuts does the extension support?",
-      "a": "HTML (*.fui.html), YAML (*.fui.yaml), and flib_gui Lua (*.fui.lua), with Cmd+Alt+P for preview, Cmd+Alt+S for styles, and Cmd+Alt+I for sprites."
+      "a": "flib_gui Lua (*.fui.lua) by default, plus optional HTML (*.fui.html) and YAML (*.fui.yaml), with Cmd+Alt+P for preview, Cmd+Alt+S for styles, and Cmd+Alt+I for sprites."
     },
     {
       "q": "Does the extension bundle Factorio game art?",
@@ -56,7 +56,7 @@
           "items": [
             {
               "do": "Create or open a menu file",
-              "detail": "Run New Factorio Menu, open a `*.fui.html`, `*.fui.yaml`, or `*.fui.lua` file, or add `@fui-menu` in the first 5 lines."
+              "detail": "Run New Factorio Menu, open a `*.fui.lua` file (or optional `*.fui.html` / `*.fui.yaml`), or add `@fui-menu` in the first 5 lines."
             },
             {
               "do": "Open the live preview",
@@ -92,7 +92,7 @@
             },
             {
               "name": "Native editor intelligence",
-              "says": "Schema and sprite diagnostics, Factorio 2.0 hover docs, completions, formatting, and HTML, YAML, and Lua conversion."
+              "says": "Schema and sprite diagnostics, Factorio 2.0 hover docs, completions, formatting, and Lua, HTML, and YAML conversion."
             },
             {
               "name": "Interactive Lua 5.4 testing",

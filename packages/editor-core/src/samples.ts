@@ -19,27 +19,104 @@ export const SAMPLES: SampleBlueprint[] = [
   {
     id: 'trade-offer',
     label: 'Market Offer',
-    source: `<fui-style name="offer_card" type="frame_style" parent="inside_shallow_frame" padding="10" />
-<fui-style name="offer_row" type="horizontal_flow_style" parent="horizontal_flow" horizontal_spacing="10" vertical_align="center" />
-
-<fui-frame name="market_window" direction="vertical" caption="Orbital Trade Offer">
-  <fui-frame direction="vertical" style="offer_card">
-    <fui-flow direction="horizontal" style="offer_row">
-      <fui-sprite-button name="offer_icon" sprite="item/electronic-circuit" number="200" tooltip="Electronic circuits" />
-      <fui-flow direction="vertical">
-        <fui-label name="offer_title" caption="Circuit Shipment" />
-        <fui-progressbar name="stock_bar" value="0.72" />
-      </fui-flow>
-      <fui-button name="accept_btn" style="confirm_button" tags='{"action":"accept"}'>Accept</fui-button>
-    </fui-flow>
-    <fui-line direction="horizontal" />
-    <fui-table name="cost_grid" column-count="3">
-      <fui-label name="reward_label">Reward:</fui-label>
-      <fui-sprite-button name="reward_icon" sprite="item/copper-plate" number="400" />
-      <fui-button name="decline_btn" style="red_button" caption="Decline" />
-    </fui-table>
-  </fui-frame>
-</fui-frame>`,
+    source: `return {
+  styles = {
+    {
+      name = "offer_card",
+      type = "frame_style",
+      parent = "inside_shallow_frame",
+      padding = 10,
+    },
+    {
+      name = "offer_row",
+      type = "horizontal_flow_style",
+      parent = "horizontal_flow",
+      horizontal_spacing = 10,
+      vertical_align = "center",
+    },
+  },
+  root = {
+    type = "frame",
+    name = "market_window",
+    direction = "vertical",
+    caption = "Orbital Trade Offer",
+    children = {
+      {
+        type = "frame",
+        style = "offer_card",
+        direction = "vertical",
+        children = {
+          {
+            type = "flow",
+            style = "offer_row",
+            direction = "horizontal",
+            children = {
+              {
+                type = "sprite-button",
+                name = "offer_icon",
+                tooltip = "Electronic circuits",
+                sprite = "item/electronic-circuit",
+                number = 200,
+              },
+              {
+                type = "flow",
+                direction = "vertical",
+                children = {
+                  {
+                    type = "label",
+                    name = "offer_title",
+                    caption = "Circuit Shipment",
+                  },
+                  {
+                    type = "progressbar",
+                    name = "stock_bar",
+                    value = 0.72,
+                  },
+                },
+              },
+              {
+                type = "button",
+                name = "accept_btn",
+                style = "confirm_button",
+                caption = "Accept",
+                tags = { action = "accept" },
+              },
+            },
+          },
+          {
+            type = "line",
+            direction = "horizontal",
+          },
+          {
+            type = "table",
+            name = "cost_grid",
+            column_count = 3,
+            children = {
+              {
+                type = "label",
+                name = "reward_label",
+                caption = "Reward:",
+              },
+              {
+                type = "sprite-button",
+                name = "reward_icon",
+                sprite = "item/copper-plate",
+                number = 400,
+              },
+              {
+                type = "button",
+                name = "decline_btn",
+                style = "red_button",
+                caption = "Decline",
+              },
+            },
+          },
+        },
+      },
+    },
+  },
+}
+`,
     testLua: `-- Click Accept, the circuit slot, or Decline to watch Factorio Lua mutate the UI.
 storage.accepted = 0
 
@@ -77,35 +154,136 @@ end)
   {
     id: 'production-monitor',
     label: 'Production Monitor',
-    source: `<fui-style name="stat_panel" type="frame_style" parent="inside_deep_frame" padding="8" minimal_width="320" />
-<fui-style name="stat_flow" type="vertical_flow_style" parent="vertical_flow" vertical_spacing="8" />
-<fui-style name="stat_grid" type="table_style" parent="table" horizontal_spacing="8" vertical_align="center" />
-
-<fui-frame name="monitor_root" direction="vertical" caption="Outpost Monitor">
-  <fui-tabbed-pane name="main_tabs" selected-index="1">
-    <fui-tab name="power_tab" caption="Power">
-      <fui-frame direction="vertical" style="stat_panel">
-        <fui-flow direction="vertical" style="stat_flow">
-          <fui-label name="charge_label">Accumulator charge: 84%</fui-label>
-          <fui-progressbar name="power_bar" value="0.84" />
-          <fui-checkbox name="alerts_chk" state="true">Enable low-power alarm</fui-checkbox>
-          <fui-drop-down name="priority_dd" items='["High", "Normal", "Low"]' selected-index="1" />
-        </fui-flow>
-      </fui-frame>
-    </fui-tab>
-    <fui-tab name="alerts_tab" caption="Logistics">
-      <fui-frame direction="vertical" style="stat_panel">
-        <fui-flow direction="vertical" style="stat_flow">
-          <fui-table name="alert_grid" style="stat_grid" column-count="2">
-            <fui-sprite-button name="iron_slot" sprite="item/iron-plate" number="1200" />
-            <fui-textfield name="target_input" text="1500" />
-          </fui-table>
-          <fui-slider name="threshold_slider" minimum-value="0" maximum-value="100" value="65" />
-        </fui-flow>
-      </fui-frame>
-    </fui-tab>
-  </fui-tabbed-pane>
-</fui-frame>`,
+    source: `return {
+  styles = {
+    {
+      name = "stat_panel",
+      type = "frame_style",
+      parent = "inside_deep_frame",
+      padding = 8,
+      minimal_width = 320,
+    },
+    {
+      name = "stat_flow",
+      type = "vertical_flow_style",
+      parent = "vertical_flow",
+      vertical_spacing = 8,
+    },
+    {
+      name = "stat_grid",
+      type = "table_style",
+      parent = "table",
+      horizontal_spacing = 8,
+      vertical_align = "center",
+    },
+  },
+  root = {
+    type = "frame",
+    name = "monitor_root",
+    direction = "vertical",
+    caption = "Outpost Monitor",
+    children = {
+      {
+        type = "tabbed-pane",
+        name = "main_tabs",
+        selected_index = 1,
+        children = {
+          {
+            type = "tab",
+            name = "power_tab",
+            caption = "Power",
+            children = {
+              {
+                type = "frame",
+                style = "stat_panel",
+                direction = "vertical",
+                children = {
+                  {
+                    type = "flow",
+                    style = "stat_flow",
+                    direction = "vertical",
+                    children = {
+                      {
+                        type = "label",
+                        name = "charge_label",
+                        caption = "Accumulator charge: 84%",
+                      },
+                      {
+                        type = "progressbar",
+                        name = "power_bar",
+                        value = 0.84,
+                      },
+                      {
+                        type = "checkbox",
+                        name = "alerts_chk",
+                        caption = "Enable low-power alarm",
+                        state = true,
+                      },
+                      {
+                        type = "drop-down",
+                        name = "priority_dd",
+                        items = { "High", "Normal", "Low" },
+                        selected_index = 1,
+                      },
+                    },
+                  },
+                },
+              },
+            },
+          },
+          {
+            type = "tab",
+            name = "alerts_tab",
+            caption = "Logistics",
+            children = {
+              {
+                type = "frame",
+                style = "stat_panel",
+                direction = "vertical",
+                children = {
+                  {
+                    type = "flow",
+                    style = "stat_flow",
+                    direction = "vertical",
+                    children = {
+                      {
+                        type = "table",
+                        name = "alert_grid",
+                        style = "stat_grid",
+                        column_count = 2,
+                        children = {
+                          {
+                            type = "sprite-button",
+                            name = "iron_slot",
+                            sprite = "item/iron-plate",
+                            number = 1200,
+                          },
+                          {
+                            type = "textfield",
+                            name = "target_input",
+                            text = "1500",
+                          },
+                        },
+                      },
+                      {
+                        type = "slider",
+                        name = "threshold_slider",
+                        value = 65,
+                        minimum_value = 0,
+                        maximum_value = 100,
+                      },
+                    },
+                  },
+                },
+              },
+            },
+          },
+        },
+      },
+    },
+  },
+}
+`,
     testLua: `-- Toggle the checkbox, change priority dropdown, switch tabs, or drag the slider.
 local charge_by_priority = { 0.92, 0.64, 0.28 }
 
@@ -147,78 +325,349 @@ end)
   {
     id: 'space-platform-logistics',
     label: 'Space Platform Hub',
-    source: `<fui-style name="hub_card" type="frame_style" parent="inside_shallow_frame" padding="10" minimal_width="460" />
-<fui-style name="hub_inner_deep" type="frame_style" parent="inside_deep_frame" padding="8" top_margin="6" />
-<fui-style name="hub_row" type="horizontal_flow_style" parent="horizontal_flow" horizontal_spacing="8" vertical_align="center" />
-<fui-style name="hub_vflow" type="vertical_flow_style" parent="vertical_flow" vertical_spacing="8" />
-<fui-style name="hub_table" type="table_style" parent="table" horizontal_spacing="10" vertical_spacing="6" />
-<fui-style name="hub_footer" type="horizontal_flow_style" parent="horizontal_flow" horizontal_spacing="8" vertical_align="center" />
-<fui-style name="hub_drag_space" type="empty_widget_style" parent="draggable_space" horizontally_stretchable="on" vertically_stretchable="on" height="32" />
-<fui-style name="hub_accent_label" type="label_style" parent="heading_2_label" font_color="255, 224, 150" />
-<fui-style name="hub_pin_btn" type="button_style" parent="button" minimal_width="76" height="28" left_padding="10" right_padding="10" />
-<fui-style name="hub_pin_btn_active" type="button_style" parent="confirm_button" minimal_width="76" height="28" left_padding="10" right_padding="10" />
-
-<fui-frame name="platform_window" direction="vertical" caption="Space Platform Logistics Hub">
-  <fui-frame name="route_banner" direction="horizontal" style="subheader_frame">
-    <fui-flow direction="horizontal" style="hub_row">
-      <fui-sprite sprite="space-location/nauvis" tooltip="Origin: Nauvis" />
-      <fui-label name="route_label" style="hub_accent_label">Nauvis Orbit to Vulcanus Orbit</fui-label>
-      <fui-sprite name="dest_icon" sprite="space-location/vulcanus" tooltip="Destination: Vulcanus" />
-      <fui-empty-widget />
-      <fui-sprite name="status_icon" sprite="utility/check_mark_green" tooltip="Thrusters ready" />
-      <fui-label name="status_label" style="caption_label">Ready</fui-label>
-    </fui-flow>
-  </fui-frame>
-
-  <fui-tabbed-pane name="hub_tabs" selected-index="1">
-    <fui-tab name="requests_tab" caption="Orbital Requests">
-      <fui-frame direction="vertical" style="hub_card">
-        <fui-label style="heading_2_label">Active Cargo Manifest</fui-label>
-        <fui-frame direction="vertical" style="hub_inner_deep">
-          <fui-table name="request_table" style="hub_table" column-count="4">
-            <fui-sprite-button name="req_circuits" sprite="item/electronic-circuit" number="400" tooltip="Electronic circuit" />
-            <fui-label>Electronic circuit</fui-label>
-            <fui-progressbar name="bar_circuits" value="0.92" />
-            <fui-button name="ping_circuits" style="hub_pin_btn" tags='{"item":"electronic-circuit"}'>Pin</fui-button>
-
-            <fui-sprite-button name="req_lds" sprite="item/low-density-structure" number="150" tooltip="Low density structure" />
-            <fui-label>Low density structure</fui-label>
-            <fui-progressbar name="bar_lds" value="0.74" />
-            <fui-button name="ping_lds" style="hub_pin_btn" tags='{"item":"low-density-structure"}'>Pin</fui-button>
-
-            <fui-sprite-button name="req_steel" sprite="item/steel-plate" number="300" tooltip="Steel plate" />
-            <fui-label>Steel plate</fui-label>
-            <fui-progressbar name="bar_steel" value="1.0" />
-            <fui-button name="ping_steel" style="hub_pin_btn" tags='{"item":"steel-plate"}'>Pin</fui-button>
-          </fui-table>
-        </fui-frame>
-      </fui-frame>
-    </fui-tab>
-    <fui-tab name="settings_tab" caption="Route Settings">
-      <fui-frame direction="vertical" style="hub_card">
-        <fui-flow direction="vertical" style="hub_vflow">
-          <fui-label style="heading_2_label">Flight Parameters</fui-label>
-          <fui-table name="settings_table" style="hub_table" column-count="2">
-            <fui-label>Target planet:</fui-label>
-            <fui-drop-down name="target_planet" items='["Vulcanus", "Fulgora", "Gleba", "Nauvis"]' selected-index="1" />
-            <fui-label>Min payload (stacks):</fui-label>
-            <fui-textfield name="min_payload" text="12" />
-            <fui-label>Thruster throttle (%):</fui-label>
-            <fui-slider name="throttle_slider" minimum-value="10" maximum-value="100" value="80" />
-          </fui-table>
-          <fui-checkbox name="auto_dispatch" state="true">Auto-dispatch when all requests filled</fui-checkbox>
-        </fui-flow>
-      </fui-frame>
-    </fui-tab>
-  </fui-tabbed-pane>
-
-  <fui-line direction="horizontal" />
-  <fui-flow name="footer_flow" direction="horizontal" style="hub_footer">
-    <fui-button name="cancel_btn" style="red_back_button" tags='{"action":"close"}'>Close</fui-button>
-    <fui-empty-widget style="hub_drag_space" />
-    <fui-button name="dispatch_btn" style="confirm_button" tags='{"action":"dispatch"}'>Dispatch Platform</fui-button>
-  </fui-flow>
-</fui-frame>`,
+    source: `return {
+  styles = {
+    {
+      name = "hub_card",
+      type = "frame_style",
+      parent = "inside_shallow_frame",
+      padding = 10,
+      minimal_width = 460,
+    },
+    {
+      name = "hub_inner_deep",
+      type = "frame_style",
+      parent = "inside_deep_frame",
+      padding = 8,
+      top_margin = 6,
+    },
+    {
+      name = "hub_row",
+      type = "horizontal_flow_style",
+      parent = "horizontal_flow",
+      horizontal_spacing = 8,
+      vertical_align = "center",
+    },
+    {
+      name = "hub_vflow",
+      type = "vertical_flow_style",
+      parent = "vertical_flow",
+      vertical_spacing = 8,
+    },
+    {
+      name = "hub_table",
+      type = "table_style",
+      parent = "table",
+      horizontal_spacing = 10,
+      vertical_spacing = 6,
+    },
+    {
+      name = "hub_footer",
+      type = "horizontal_flow_style",
+      parent = "horizontal_flow",
+      horizontal_spacing = 8,
+      vertical_align = "center",
+    },
+    {
+      name = "hub_drag_space",
+      type = "empty_widget_style",
+      parent = "draggable_space",
+      horizontally_stretchable = "on",
+      vertically_stretchable = "on",
+      height = 32,
+    },
+    {
+      name = "hub_accent_label",
+      type = "label_style",
+      parent = "heading_2_label",
+      font_color = { 255, 224, 150 },
+    },
+    {
+      name = "hub_pin_btn",
+      type = "button_style",
+      parent = "button",
+      minimal_width = 76,
+      height = 28,
+      left_padding = 10,
+      right_padding = 10,
+    },
+    {
+      name = "hub_pin_btn_active",
+      type = "button_style",
+      parent = "confirm_button",
+      minimal_width = 76,
+      height = 28,
+      left_padding = 10,
+      right_padding = 10,
+    },
+  },
+  root = {
+    type = "frame",
+    name = "platform_window",
+    direction = "vertical",
+    caption = "Space Platform Logistics Hub",
+    children = {
+      {
+        type = "frame",
+        name = "route_banner",
+        style = "subheader_frame",
+        direction = "horizontal",
+        children = {
+          {
+            type = "flow",
+            style = "hub_row",
+            direction = "horizontal",
+            children = {
+              {
+                type = "sprite",
+                tooltip = "Origin: Nauvis",
+                sprite = "space-location/nauvis",
+              },
+              {
+                type = "label",
+                name = "route_label",
+                style = "hub_accent_label",
+                caption = "Nauvis Orbit to Vulcanus Orbit",
+              },
+              {
+                type = "sprite",
+                name = "dest_icon",
+                tooltip = "Destination: Vulcanus",
+                sprite = "space-location/vulcanus",
+              },
+              {
+                type = "empty-widget",
+              },
+              {
+                type = "sprite",
+                name = "status_icon",
+                tooltip = "Thrusters ready",
+                sprite = "utility/check_mark_green",
+              },
+              {
+                type = "label",
+                name = "status_label",
+                style = "caption_label",
+                caption = "Ready",
+              },
+            },
+          },
+        },
+      },
+      {
+        type = "tabbed-pane",
+        name = "hub_tabs",
+        selected_index = 1,
+        children = {
+          {
+            type = "tab",
+            name = "requests_tab",
+            caption = "Orbital Requests",
+            children = {
+              {
+                type = "frame",
+                style = "hub_card",
+                direction = "vertical",
+                children = {
+                  {
+                    type = "label",
+                    style = "heading_2_label",
+                    caption = "Active Cargo Manifest",
+                  },
+                  {
+                    type = "frame",
+                    style = "hub_inner_deep",
+                    direction = "vertical",
+                    children = {
+                      {
+                        type = "table",
+                        name = "request_table",
+                        style = "hub_table",
+                        column_count = 4,
+                        children = {
+                          {
+                            type = "sprite-button",
+                            name = "req_circuits",
+                            tooltip = "Electronic circuit",
+                            sprite = "item/electronic-circuit",
+                            number = 400,
+                          },
+                          {
+                            type = "label",
+                            caption = "Electronic circuit",
+                          },
+                          {
+                            type = "progressbar",
+                            name = "bar_circuits",
+                            value = 0.92,
+                          },
+                          {
+                            type = "button",
+                            name = "ping_circuits",
+                            style = "hub_pin_btn",
+                            caption = "Pin",
+                            tags = { item = "electronic-circuit" },
+                          },
+                          {
+                            type = "sprite-button",
+                            name = "req_lds",
+                            tooltip = "Low density structure",
+                            sprite = "item/low-density-structure",
+                            number = 150,
+                          },
+                          {
+                            type = "label",
+                            caption = "Low density structure",
+                          },
+                          {
+                            type = "progressbar",
+                            name = "bar_lds",
+                            value = 0.74,
+                          },
+                          {
+                            type = "button",
+                            name = "ping_lds",
+                            style = "hub_pin_btn",
+                            caption = "Pin",
+                            tags = { item = "low-density-structure" },
+                          },
+                          {
+                            type = "sprite-button",
+                            name = "req_steel",
+                            tooltip = "Steel plate",
+                            sprite = "item/steel-plate",
+                            number = 300,
+                          },
+                          {
+                            type = "label",
+                            caption = "Steel plate",
+                          },
+                          {
+                            type = "progressbar",
+                            name = "bar_steel",
+                            value = 1,
+                          },
+                          {
+                            type = "button",
+                            name = "ping_steel",
+                            style = "hub_pin_btn",
+                            caption = "Pin",
+                            tags = { item = "steel-plate" },
+                          },
+                        },
+                      },
+                    },
+                  },
+                },
+              },
+            },
+          },
+          {
+            type = "tab",
+            name = "settings_tab",
+            caption = "Route Settings",
+            children = {
+              {
+                type = "frame",
+                style = "hub_card",
+                direction = "vertical",
+                children = {
+                  {
+                    type = "flow",
+                    style = "hub_vflow",
+                    direction = "vertical",
+                    children = {
+                      {
+                        type = "label",
+                        style = "heading_2_label",
+                        caption = "Flight Parameters",
+                      },
+                      {
+                        type = "table",
+                        name = "settings_table",
+                        style = "hub_table",
+                        column_count = 2,
+                        children = {
+                          {
+                            type = "label",
+                            caption = "Target planet:",
+                          },
+                          {
+                            type = "drop-down",
+                            name = "target_planet",
+                            items = { "Vulcanus", "Fulgora", "Gleba", "Nauvis" },
+                            selected_index = 1,
+                          },
+                          {
+                            type = "label",
+                            caption = "Min payload (stacks):",
+                          },
+                          {
+                            type = "textfield",
+                            name = "min_payload",
+                            text = "12",
+                          },
+                          {
+                            type = "label",
+                            caption = "Thruster throttle (%):",
+                          },
+                          {
+                            type = "slider",
+                            name = "throttle_slider",
+                            value = 80,
+                            minimum_value = 10,
+                            maximum_value = 100,
+                          },
+                        },
+                      },
+                      {
+                        type = "checkbox",
+                        name = "auto_dispatch",
+                        caption = "Auto-dispatch when all requests filled",
+                        state = true,
+                      },
+                    },
+                  },
+                },
+              },
+            },
+          },
+        },
+      },
+      {
+        type = "line",
+        direction = "horizontal",
+      },
+      {
+        type = "flow",
+        name = "footer_flow",
+        style = "hub_footer",
+        direction = "horizontal",
+        children = {
+          {
+            type = "button",
+            name = "cancel_btn",
+            style = "red_back_button",
+            caption = "Close",
+            tags = { action = "close" },
+          },
+          {
+            type = "empty-widget",
+            style = "hub_drag_space",
+          },
+          {
+            type = "button",
+            name = "dispatch_btn",
+            style = "confirm_button",
+            caption = "Dispatch Platform",
+            tags = { action = "dispatch" },
+          },
+        },
+      },
+    },
+  },
+}
+`,
     testLua: `-- Click Pin buttons, change Target planet in Route Settings, or click Dispatch Platform.
 storage.pinned = {}
 storage.dispatched = false
@@ -279,92 +728,383 @@ end)
   {
     id: 'assembly-line-planner',
     label: 'Assembly Planner (Rich Lua)',
-    source: `<fui-style name="plan_card" type="frame_style" parent="inside_shallow_frame" padding="10" minimal_width="480" />
-<fui-style name="plan_deep" type="frame_style" parent="inside_deep_frame" padding="8" />
-<fui-style name="plan_row" type="horizontal_flow_style" parent="horizontal_flow" horizontal_spacing="8" vertical_align="center" />
-<fui-style name="plan_vflow" type="vertical_flow_style" parent="vertical_flow" vertical_spacing="8" />
-<fui-style name="plan_grid" type="table_style" parent="table" horizontal_spacing="10" vertical_spacing="6" />
-<fui-style name="plan_remove_btn" type="button_style" parent="red_button" minimal_width="76" height="28" left_padding="8" right_padding="8" />
-<fui-style name="plan_spacer" type="empty_widget_style" parent="empty_widget" horizontally_stretchable="on" />
-<fui-style name="plan_drag" type="empty_widget_style" parent="draggable_space" horizontally_stretchable="on" vertically_stretchable="on" height="28" />
-
-<fui-frame name="planner_window" direction="vertical" caption="Assembly Line Planner">
-  <fui-frame name="recipe_bar" direction="horizontal" style="subheader_frame">
-    <fui-flow direction="horizontal" style="plan_row">
-      <fui-sprite-button name="pick_green" style="yellow_slot_button" sprite="item/electronic-circuit" tooltip="Electronic circuit" tags='{"recipe":"electronic-circuit"}' />
-      <fui-sprite-button name="pick_red" style="slot_button" sprite="item/advanced-circuit" tooltip="Advanced circuit" tags='{"recipe":"advanced-circuit"}' />
-      <fui-sprite-button name="pick_blue" style="slot_button" sprite="item/processing-unit" tooltip="Processing unit" tags='{"recipe":"processing-unit"}' />
-      <fui-sprite-button name="pick_lds" style="slot_button" sprite="item/low-density-structure" tooltip="Low density structure" tags='{"recipe":"low-density-structure"}' />
-      <fui-empty-widget />
-      <fui-sprite name="quality_icon" sprite="quality/normal" tooltip="Machine quality" />
-      <fui-drop-down name="quality_dd" items='["Normal", "Uncommon", "Rare", "Epic", "Legendary"]' selected-index="1" />
-    </fui-flow>
-  </fui-frame>
-
-  <fui-tabbed-pane name="planner_tabs" selected-index="1">
-    <fui-tab name="planner_tab" caption="Planner">
-      <fui-frame direction="vertical" style="plan_card">
-        <fui-flow direction="vertical" style="plan_vflow">
-          <fui-label name="recipe_heading" style="heading_2_label">Electronic circuit (60 / min)</fui-label>
-
-          <fui-flow direction="horizontal" style="plan_row">
-            <fui-label>Assembler:</fui-label>
-            <fui-radiobutton name="tier_1" state="false" tags='{"tier":1}'>Tier 1 (0.5x)</fui-radiobutton>
-            <fui-radiobutton name="tier_2" state="true" tags='{"tier":2}'>Tier 2 (0.75x)</fui-radiobutton>
-            <fui-radiobutton name="tier_3" state="false" tags='{"tier":3}'>Tier 3 (1.25x)</fui-radiobutton>
-          </fui-flow>
-
-          <fui-flow direction="horizontal" style="plan_row">
-            <fui-label>Target / min:</fui-label>
-            <fui-slider name="rate_slider" minimum-value="10" maximum-value="300" value-step="5" value="60" />
-            <fui-textfield name="rate_input" text="60" />
-          </fui-flow>
-
-          <fui-flow direction="horizontal" style="plan_row">
-            <fui-sprite sprite="item/productivity-module-3" tooltip="Productivity module 3" />
-            <fui-checkbox name="prod_chk" state="false">4x Productivity Module 3 (+40% output, -15% speed)</fui-checkbox>
-          </fui-flow>
-
-          <fui-label style="heading_2_label">Required Inputs (per minute)</fui-label>
-          <fui-frame direction="vertical" style="plan_deep">
-            <fui-table name="ingredient_table" style="plan_grid" column-count="3">
-              <fui-label>Enable Test Lua to calculate live ingredients</fui-label>
-            </fui-table>
-          </fui-frame>
-
-          <fui-frame direction="horizontal" style="subheader_frame">
-            <fui-flow direction="horizontal" style="plan_row">
-              <fui-sprite-button name="machine_badge" sprite="entity/assembling-machine-2" number="1" tooltip="Assemblers required" />
-              <fui-flow direction="vertical">
-                <fui-label name="machine_summary">1x Assembling machine 2 (Normal)</fui-label>
-                <fui-progressbar name="belt_bar" value="0.07" tooltip="Fraction of a yellow belt (900/min)" />
-              </fui-flow>
-              <fui-empty-widget style="plan_spacer" />
-              <fui-button name="add_queue_btn" style="confirm_button" tags='{"action":"add_queue"}'>Add to Queue</fui-button>
-            </fui-flow>
-          </fui-frame>
-        </fui-flow>
-      </fui-frame>
-    </fui-tab>
-
-    <fui-tab name="queue_tab" caption="Build Queue (0)">
-      <fui-frame direction="vertical" style="plan_card">
-        <fui-flow direction="vertical" style="plan_vflow">
-          <fui-frame direction="vertical" style="plan_deep">
-            <fui-flow name="queue_list" direction="vertical" style="plan_vflow">
-              <fui-label name="queue_empty">No lines queued yet. Click Add to Queue in Planner.</fui-label>
-            </fui-flow>
-          </fui-frame>
-          <fui-flow direction="horizontal" style="plan_row">
-            <fui-label name="queue_total">Total machines queued: 0</fui-label>
-            <fui-empty-widget style="plan_drag" />
-            <fui-button name="clear_queue_btn" style="red_button" enabled="false" tags='{"action":"clear_queue"}'>Clear Queue</fui-button>
-          </fui-flow>
-        </fui-flow>
-      </fui-frame>
-    </fui-tab>
-  </fui-tabbed-pane>
-</fui-frame>`,
+    source: `return {
+  styles = {
+    {
+      name = "plan_card",
+      type = "frame_style",
+      parent = "inside_shallow_frame",
+      padding = 10,
+      minimal_width = 480,
+    },
+    {
+      name = "plan_deep",
+      type = "frame_style",
+      parent = "inside_deep_frame",
+      padding = 8,
+    },
+    {
+      name = "plan_row",
+      type = "horizontal_flow_style",
+      parent = "horizontal_flow",
+      horizontal_spacing = 8,
+      vertical_align = "center",
+    },
+    {
+      name = "plan_vflow",
+      type = "vertical_flow_style",
+      parent = "vertical_flow",
+      vertical_spacing = 8,
+    },
+    {
+      name = "plan_grid",
+      type = "table_style",
+      parent = "table",
+      horizontal_spacing = 10,
+      vertical_spacing = 6,
+    },
+    {
+      name = "plan_remove_btn",
+      type = "button_style",
+      parent = "red_button",
+      minimal_width = 76,
+      height = 28,
+      left_padding = 8,
+      right_padding = 8,
+    },
+    {
+      name = "plan_spacer",
+      type = "empty_widget_style",
+      parent = "empty_widget",
+      horizontally_stretchable = "on",
+    },
+    {
+      name = "plan_drag",
+      type = "empty_widget_style",
+      parent = "draggable_space",
+      horizontally_stretchable = "on",
+      vertically_stretchable = "on",
+      height = 28,
+    },
+  },
+  root = {
+    type = "frame",
+    name = "planner_window",
+    direction = "vertical",
+    caption = "Assembly Line Planner",
+    children = {
+      {
+        type = "frame",
+        name = "recipe_bar",
+        style = "subheader_frame",
+        direction = "horizontal",
+        children = {
+          {
+            type = "flow",
+            style = "plan_row",
+            direction = "horizontal",
+            children = {
+              {
+                type = "sprite-button",
+                name = "pick_green",
+                style = "yellow_slot_button",
+                tooltip = "Electronic circuit",
+                sprite = "item/electronic-circuit",
+                tags = { recipe = "electronic-circuit" },
+              },
+              {
+                type = "sprite-button",
+                name = "pick_red",
+                style = "slot_button",
+                tooltip = "Advanced circuit",
+                sprite = "item/advanced-circuit",
+                tags = { recipe = "advanced-circuit" },
+              },
+              {
+                type = "sprite-button",
+                name = "pick_blue",
+                style = "slot_button",
+                tooltip = "Processing unit",
+                sprite = "item/processing-unit",
+                tags = { recipe = "processing-unit" },
+              },
+              {
+                type = "sprite-button",
+                name = "pick_lds",
+                style = "slot_button",
+                tooltip = "Low density structure",
+                sprite = "item/low-density-structure",
+                tags = { recipe = "low-density-structure" },
+              },
+              {
+                type = "empty-widget",
+              },
+              {
+                type = "sprite",
+                name = "quality_icon",
+                tooltip = "Machine quality",
+                sprite = "quality/normal",
+              },
+              {
+                type = "drop-down",
+                name = "quality_dd",
+                items = { "Normal", "Uncommon", "Rare", "Epic", "Legendary" },
+                selected_index = 1,
+              },
+            },
+          },
+        },
+      },
+      {
+        type = "tabbed-pane",
+        name = "planner_tabs",
+        selected_index = 1,
+        children = {
+          {
+            type = "tab",
+            name = "planner_tab",
+            caption = "Planner",
+            children = {
+              {
+                type = "frame",
+                style = "plan_card",
+                direction = "vertical",
+                children = {
+                  {
+                    type = "flow",
+                    style = "plan_vflow",
+                    direction = "vertical",
+                    children = {
+                      {
+                        type = "label",
+                        name = "recipe_heading",
+                        style = "heading_2_label",
+                        caption = "Electronic circuit (60 / min)",
+                      },
+                      {
+                        type = "flow",
+                        style = "plan_row",
+                        direction = "horizontal",
+                        children = {
+                          {
+                            type = "label",
+                            caption = "Assembler:",
+                          },
+                          {
+                            type = "radiobutton",
+                            name = "tier_1",
+                            caption = "Tier 1 (0.5x)",
+                            state = false,
+                            tags = { tier = 1 },
+                          },
+                          {
+                            type = "radiobutton",
+                            name = "tier_2",
+                            caption = "Tier 2 (0.75x)",
+                            state = true,
+                            tags = { tier = 2 },
+                          },
+                          {
+                            type = "radiobutton",
+                            name = "tier_3",
+                            caption = "Tier 3 (1.25x)",
+                            state = false,
+                            tags = { tier = 3 },
+                          },
+                        },
+                      },
+                      {
+                        type = "flow",
+                        style = "plan_row",
+                        direction = "horizontal",
+                        children = {
+                          {
+                            type = "label",
+                            caption = "Target / min:",
+                          },
+                          {
+                            type = "slider",
+                            name = "rate_slider",
+                            value = 60,
+                            minimum_value = 10,
+                            maximum_value = 300,
+                            value_step = 5,
+                          },
+                          {
+                            type = "textfield",
+                            name = "rate_input",
+                            text = "60",
+                          },
+                        },
+                      },
+                      {
+                        type = "flow",
+                        style = "plan_row",
+                        direction = "horizontal",
+                        children = {
+                          {
+                            type = "sprite",
+                            tooltip = "Productivity module 3",
+                            sprite = "item/productivity-module-3",
+                          },
+                          {
+                            type = "checkbox",
+                            name = "prod_chk",
+                            caption = "4x Productivity Module 3 (+40% output, -15% speed)",
+                            state = false,
+                          },
+                        },
+                      },
+                      {
+                        type = "label",
+                        style = "heading_2_label",
+                        caption = "Required Inputs (per minute)",
+                      },
+                      {
+                        type = "frame",
+                        style = "plan_deep",
+                        direction = "vertical",
+                        children = {
+                          {
+                            type = "table",
+                            name = "ingredient_table",
+                            style = "plan_grid",
+                            column_count = 3,
+                            children = {
+                              {
+                                type = "label",
+                                caption = "Enable Test Lua to calculate live ingredients",
+                              },
+                            },
+                          },
+                        },
+                      },
+                      {
+                        type = "frame",
+                        style = "subheader_frame",
+                        direction = "horizontal",
+                        children = {
+                          {
+                            type = "flow",
+                            style = "plan_row",
+                            direction = "horizontal",
+                            children = {
+                              {
+                                type = "sprite-button",
+                                name = "machine_badge",
+                                tooltip = "Assemblers required",
+                                sprite = "entity/assembling-machine-2",
+                                number = 1,
+                              },
+                              {
+                                type = "flow",
+                                direction = "vertical",
+                                children = {
+                                  {
+                                    type = "label",
+                                    name = "machine_summary",
+                                    caption = "1x Assembling machine 2 (Normal)",
+                                  },
+                                  {
+                                    type = "progressbar",
+                                    name = "belt_bar",
+                                    tooltip = "Fraction of a yellow belt (900/min)",
+                                    value = 0.07,
+                                  },
+                                },
+                              },
+                              {
+                                type = "empty-widget",
+                                style = "plan_spacer",
+                              },
+                              {
+                                type = "button",
+                                name = "add_queue_btn",
+                                style = "confirm_button",
+                                caption = "Add to Queue",
+                                tags = { action = "add_queue" },
+                              },
+                            },
+                          },
+                        },
+                      },
+                    },
+                  },
+                },
+              },
+            },
+          },
+          {
+            type = "tab",
+            name = "queue_tab",
+            caption = "Build Queue (0)",
+            children = {
+              {
+                type = "frame",
+                style = "plan_card",
+                direction = "vertical",
+                children = {
+                  {
+                    type = "flow",
+                    style = "plan_vflow",
+                    direction = "vertical",
+                    children = {
+                      {
+                        type = "frame",
+                        style = "plan_deep",
+                        direction = "vertical",
+                        children = {
+                          {
+                            type = "flow",
+                            name = "queue_list",
+                            style = "plan_vflow",
+                            direction = "vertical",
+                            children = {
+                              {
+                                type = "label",
+                                name = "queue_empty",
+                                caption = "No lines queued yet. Click Add to Queue in Planner.",
+                              },
+                            },
+                          },
+                        },
+                      },
+                      {
+                        type = "flow",
+                        style = "plan_row",
+                        direction = "horizontal",
+                        children = {
+                          {
+                            type = "label",
+                            name = "queue_total",
+                            caption = "Total machines queued: 0",
+                          },
+                          {
+                            type = "empty-widget",
+                            style = "plan_drag",
+                          },
+                          {
+                            type = "button",
+                            name = "clear_queue_btn",
+                            style = "red_button",
+                            caption = "Clear Queue",
+                            enabled = false,
+                            tags = { action = "clear_queue" },
+                          },
+                        },
+                      },
+                    },
+                  },
+                },
+              },
+            },
+          },
+        },
+      },
+    },
+  },
+}
+`,
     testLua: `-- Interactive Factorio Assembly Line Planner running in Lua 5.4 WASM.
 -- Try clicking recipe icons, changing quality/tier, dragging the rate slider,
 -- toggling productivity modules, and adding/removing lines in Build Queue!
@@ -611,25 +1351,99 @@ refresh_planner()
   {
     id: 'factorio-2-controls',
     label: 'Factorio 2.0 Controls (Switch, List Box, Rich Text)',
-    source: `<fui-style name="ctrl_panel" type="frame_style" parent="inside_shallow_frame" padding="10" minimal_width="340" />
-<fui-style name="ctrl_col" type="vertical_flow_style" parent="vertical_flow" vertical_spacing="8" />
-<fui-style name="ctrl_row" type="horizontal_flow_style" parent="horizontal_flow" horizontal_spacing="10" vertical_align="center" />
-
-<fui-frame name="ctrl_root" direction="vertical" caption="[img=item/electronic-circuit] Logistics Filter">
-  <fui-frame direction="vertical" style="ctrl_panel">
-    <fui-flow direction="vertical" style="ctrl_col">
-      <fui-label>[color=#ffe6c0][font=default-bold]Target Item &amp; Mode[/font][/color]</fui-label>
-      <fui-flow direction="horizontal" style="ctrl_row">
-        <fui-choose-elem-button name="target_item" elem-type="item" elem-value="electronic-circuit" tooltip="Pick item filter" />
-        <fui-choose-elem-button name="empty_slot" elem-type="fluid" tooltip="Pick fluid filter" />
-        <fui-switch name="dispatch_mode" switch-state="right" allow-none-state="true" left-label-caption="Hold" right-label-caption="Auto" />
-      </fui-flow>
-      <fui-line direction="horizontal" />
-      <fui-label>Destination Stops ([color=green]3 active[/color]):</fui-label>
-      <fui-list-box name="station_list" items='["[item=iron-plate] Iron Smelter", "[item=copper-plate] Copper Hub", "[item=electronic-circuit] Green Chips"]' selected-index="1" />
-    </fui-flow>
-  </fui-frame>
-</fui-frame>`,
+    source: `return {
+  styles = {
+    {
+      name = "ctrl_panel",
+      type = "frame_style",
+      parent = "inside_shallow_frame",
+      padding = 10,
+      minimal_width = 340,
+    },
+    {
+      name = "ctrl_col",
+      type = "vertical_flow_style",
+      parent = "vertical_flow",
+      vertical_spacing = 8,
+    },
+    {
+      name = "ctrl_row",
+      type = "horizontal_flow_style",
+      parent = "horizontal_flow",
+      horizontal_spacing = 10,
+      vertical_align = "center",
+    },
+  },
+  root = {
+    type = "frame",
+    name = "ctrl_root",
+    direction = "vertical",
+    caption = "[img=item/electronic-circuit] Logistics Filter",
+    children = {
+      {
+        type = "frame",
+        style = "ctrl_panel",
+        direction = "vertical",
+        children = {
+          {
+            type = "flow",
+            style = "ctrl_col",
+            direction = "vertical",
+            children = {
+              {
+                type = "label",
+                caption = "[color=#ffe6c0][font=default-bold]Target Item & Mode[/font][/color]",
+              },
+              {
+                type = "flow",
+                style = "ctrl_row",
+                direction = "horizontal",
+                children = {
+                  {
+                    type = "choose-elem-button",
+                    name = "target_item",
+                    tooltip = "Pick item filter",
+                    elem_type = "item",
+                    elem_value = "electronic-circuit",
+                  },
+                  {
+                    type = "choose-elem-button",
+                    name = "empty_slot",
+                    tooltip = "Pick fluid filter",
+                    elem_type = "fluid",
+                  },
+                  {
+                    type = "switch",
+                    name = "dispatch_mode",
+                    switch_state = "right",
+                    allow_none_state = true,
+                    left_label_caption = "Hold",
+                    right_label_caption = "Auto",
+                  },
+                },
+              },
+              {
+                type = "line",
+                direction = "horizontal",
+              },
+              {
+                type = "label",
+                caption = "Destination Stops ([color=green]3 active[/color]):",
+              },
+              {
+                type = "list-box",
+                name = "station_list",
+                items = { "[item=iron-plate] Iron Smelter", "[item=copper-plate] Copper Hub", "[item=electronic-circuit] Green Chips" },
+                selected_index = 1,
+              },
+            },
+          },
+        },
+      },
+    },
+  },
+}
+`,
     testLua: DEFAULT_TEST_LUA,
   },
 ];

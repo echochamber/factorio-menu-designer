@@ -1,7 +1,7 @@
 {
   "type": "readme",
   "name": "Factorio Menu Designer",
-  "what": "Design Factorio 2.0 mod menus in HTML, YAML, or Lua, preview them with local game art, and emit control.lua and data.lua.",
+  "what": "Design Factorio 2.0 mod menus in flib_gui Lua (plus optional HTML and YAML), preview with local game art, and emit control.lua and data.lua.",
   "for": "Built for Factorio mod authors using either the VS Code extension or the standalone Chromium workbench.",
   "agents": "AGENTS.md",
   "elsewhere": [
@@ -65,7 +65,7 @@
             },
             {
               "do": "Open a menu file and preview",
-              "detail": "Open a `*.fui.*` file or run New Factorio Menu, then press `Cmd+Alt+P` (`Ctrl+Alt+P`)."
+              "detail": "Open a `*.fui.lua` file (or optional `*.fui.html` / `*.fui.yaml`), or run New Factorio Menu, then press `Cmd+Alt+P` (`Ctrl+Alt+P`)."
             },
             {
               "do": "Extract local Factorio art",
@@ -135,7 +135,7 @@
           "rows": [
             [
               "`packages/designer`",
-              "HTML, YAML, and Lua parser, validator, preview renderer, and emitters",
+              "Lua (default), HTML, and YAML parser, validator, preview renderer, and emitters",
               "[designer README](packages/designer/README.md)"
             ],
             [
@@ -170,7 +170,7 @@
     {
       "id": "lua-output",
       "heading": "How prototypes compile to Lua",
-      "lead": "Author layouts with Factorio LuaGuiElement primitives and optional custom style tags, then export mod code.",
+      "lead": "Author menus in flib_gui Lua (with optional HTML and YAML conversion) using Factorio LuaGuiElement primitives, then export mod code.",
       "blocks": [
         {
           "type": "list",
@@ -181,7 +181,7 @@
             },
             {
               "name": "data.lua output",
-              "says": "Emits `data.raw[\"gui-style\"].default` entries for every custom `<fui-style>` tag."
+              "says": "Emits `data.raw[\"gui-style\"].default` entries for every custom `styles` block."
             },
             {
               "name": "Schema validation",
@@ -191,9 +191,9 @@
         },
         {
           "type": "code",
-          "lang": "html",
-          "caption": "A minimal menu prototype with a custom style and sprite button.",
-          "code": "<fui-style name=\"card\" type=\"frame_style\" parent=\"inside_shallow_frame\" />\n<fui-frame name=\"market_win\" direction=\"vertical\" caption=\"Trade Offer\">\n  <fui-flow direction=\"horizontal\" style=\"card\">\n    <fui-sprite-button sprite=\"item/iron-plate\" number=\"50\" />\n    <fui-label>Iron plates</fui-label>\n    <fui-button name=\"accept_btn\" style=\"confirm_button\">Accept</fui-button>\n  </fui-flow>\n</fui-frame>"
+          "lang": "lua",
+          "caption": "A minimal Lua menu prototype with a custom style and sprite button.",
+          "code": "return {\n  styles = {\n    card = { type = \"frame_style\", parent = \"inside_shallow_frame\" },\n  },\n  type = \"frame\", name = \"market_win\", direction = \"vertical\",\n  caption = \"Trade Offer\",\n  children = {\n    { type = \"sprite-button\", sprite = \"item/iron-plate\", number = 50 },\n    { type = \"label\", caption = \"Iron plates\" },\n    {\n      type = \"button\", name = \"accept_btn\",\n      style = \"confirm_button\", caption = \"Accept\",\n    },\n  },\n}"
         }
       ]
     },

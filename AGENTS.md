@@ -2,7 +2,7 @@
 
 Instructions for coding agents working in this repository. If you are a human looking to run the browser workbench, use the VS Code extension, or extract Factorio assets, read [README.md](README.md) instead.
 
-This monorepo provides Factorio-constrained UI prototyping (`HTML`, `YAML`, and `flib_gui` Lua DSL), local asset extraction from a player's Factorio install, interactive `wasmoon` previewing, and `control.lua` / `data.lua` generation. Both the standalone Chromium workbench (`apps/playground`) and the VS Code extension (`apps/vscode`) share one portable workbench UI and editor-intelligence core.
+This monorepo provides Factorio-constrained UI prototyping (`flib_gui` Lua DSL by default, with optional `HTML` and `YAML`), local asset extraction from a player's Factorio install, interactive `wasmoon` previewing, and `control.lua` / `data.lua` generation. Both the standalone Chromium workbench (`apps/playground`) and the VS Code extension (`apps/vscode`) share one portable workbench UI and editor-intelligence core.
 
 Read [docs/architecture.md](docs/architecture.md) before adding packages, crossing layer boundaries, or moving modules. Read [docs/vscode-extension.md](docs/vscode-extension.md) before changing VS Code extension messaging or webview CSP.
 

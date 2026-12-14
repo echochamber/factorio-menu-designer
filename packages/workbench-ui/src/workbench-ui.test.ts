@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { emitControlLua, parseBlueprint, renderPreviewHtml } from '@echochamber/factorio-menu-designer';
+import { emitControlLua, parseBlueprint, parseBlueprintAuto, renderPreviewHtml } from '@echochamber/factorio-menu-designer';
 import { SAMPLES } from '@factorio-menu-designer/editor-core';
 import {
   FactorioLuaSandbox,
@@ -93,7 +93,7 @@ describe('FactorioLuaSandbox in-browser Lua 5.4 runtime', () => {
     const sandbox = new FactorioLuaSandbox();
     try {
       const offer = SAMPLES.find((s) => s.id === 'trade-offer')!;
-      const offerDoc = parseBlueprint(offer.source);
+      const offerDoc = parseBlueprintAuto(offer.source);
       const res1 = await sandbox.load({
         controlLua: emitControlLua(offerDoc),
         fnName: 'build',
@@ -121,7 +121,7 @@ describe('FactorioLuaSandbox in-browser Lua 5.4 runtime', () => {
       expect(fulfilledHtml).toContain('disabled');
 
       const monitor = SAMPLES.find((s) => s.id === 'production-monitor')!;
-      const monDoc = parseBlueprint(monitor.source);
+      const monDoc = parseBlueprintAuto(monitor.source);
       const res2 = await sandbox.load({
         controlLua: emitControlLua(monDoc),
         fnName: 'build',
@@ -144,7 +144,7 @@ describe('FactorioLuaSandbox in-browser Lua 5.4 runtime', () => {
       expect(afterSlider).toContain('<span class="fui-count">1000</span>');
 
       const hub = SAMPLES.find((s) => s.id === 'space-platform-logistics')!;
-      const hubDoc = parseBlueprint(hub.source);
+      const hubDoc = parseBlueprintAuto(hub.source);
       const res3 = await sandbox.load({
         controlLua: emitControlLua(hubDoc),
         fnName: 'build',
@@ -167,7 +167,7 @@ describe('FactorioLuaSandbox in-browser Lua 5.4 runtime', () => {
       expect(afterPlanet).toContain('data-fui-sprite="space-location/fulgora"');
 
       const planner = SAMPLES.find((s) => s.id === 'assembly-line-planner')!;
-      const planDoc = parseBlueprint(planner.source);
+      const planDoc = parseBlueprintAuto(planner.source);
       const res4 = await sandbox.load({
         controlLua: emitControlLua(planDoc),
         fnName: 'build',

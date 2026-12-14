@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { parseBlueprint, validateBlueprint } from '@echochamber/factorio-menu-designer';
+import { parseBlueprintAuto, validateBlueprint } from '@echochamber/factorio-menu-designer';
 import { SAMPLES } from '@factorio-menu-designer/editor-core';
 import { WireframeFallbackProvider } from '@factorio-menu-designer/workbench-ui';
 import type { DirectoryHandleLike, FileHandleLike } from './fs-types.js';
@@ -56,7 +56,7 @@ describe('playground browser host: examples, LocalFolderAssetProvider, and folde
     expect(css).toContain('.frame');
 
     for (const sample of SAMPLES) {
-      const doc = parseBlueprint(sample.source);
+      const doc = parseBlueprintAuto(sample.source);
       expect(doc.diagnostics).toEqual([]);
       expect(validateBlueprint(doc, manifest)).toEqual([]);
     }

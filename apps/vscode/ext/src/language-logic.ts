@@ -329,7 +329,7 @@ export function computeQuickActions(
     }
   }
 
-  const allFormats: BlueprintFormat[] = ['html', 'yaml', 'lua'];
+  const allFormats: BlueprintFormat[] = ['lua', 'html', 'yaml'];
   for (const targetFmt of allFormats) {
     if (targetFmt === format) continue;
     actions.push({

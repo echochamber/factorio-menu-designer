@@ -893,9 +893,9 @@ export function activate(context: vscode.ExtensionContext): { getKitLabel: () =>
     vscode.commands.registerCommand('factorioMenuDesigner.newBlueprint', async () => {
       const formatPick = await vscode.window.showQuickPick(
         [
+          { label: 'Lua DSL (.fui.lua)', description: 'Default', format: 'lua' as BlueprintFormat, language: 'lua', comment: '-- @fui-menu' },
           { label: 'HTML (.fui.html)', format: 'html' as BlueprintFormat, language: 'html', comment: '<!-- @fui-menu -->' },
           { label: 'YAML (.fui.yaml)', format: 'yaml' as BlueprintFormat, language: 'yaml', comment: '# @fui-menu' },
-          { label: 'Lua DSL (.fui.lua)', format: 'lua' as BlueprintFormat, language: 'lua', comment: '-- @fui-menu' },
         ],
         { placeHolder: 'Select menu syntax' },
       );
@@ -907,7 +907,7 @@ export function activate(context: vscode.ExtensionContext): { getKitLabel: () =>
       });
       if (!samplePick) return;
 
-      const converted = computeFormatConversion(samplePick.source, 'html', formatPick.format);
+      const converted = computeFormatConversion(samplePick.source, 'lua', formatPick.format);
       const body = converted.ok ? converted.text : samplePick.source;
       const content = `${formatPick.comment}\n${body}`;
       const doc = await vscode.workspace.openTextDocument({ language: formatPick.language, content });

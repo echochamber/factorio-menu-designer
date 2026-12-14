@@ -77,7 +77,7 @@ const isPickerTabMode = document.body.dataset.wvMode === 'picker';
 let pickerWasOpenedInTabMode = false;
 
 let currentSource = '';
-let currentFormat: BlueprintFormat = 'html';
+let currentFormat: BlueprintFormat = 'lua';
 let currentCursorOffset = 0;
 let currentDoc: BlueprintDocument = { styles: [], roots: [], diagnostics: [] };
 let selectedElement: SelectedElement | null = null;

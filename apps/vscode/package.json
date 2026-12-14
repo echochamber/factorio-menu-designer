@@ -2,7 +2,7 @@
   "name": "factorio-menu-designer",
   "displayName": "Factorio Menu Designer",
   "description": "Live Factorio 2.0 GUI preview, visual Style/Sprite/Font/Color pickers, interactive wasmoon Lua testing, and control.lua / data.lua generation inside VS Code.",
-  "version": "0.1.3",
+  "version": "0.1.4",
   "private": true,
   "publisher": "echochamber",
   "icon": "dist/icon.png",
@@ -74,7 +74,7 @@
       },
       {
         "command": "factorioMenuDesigner.convertFormat",
-        "title": "Factorio Menu Designer: Convert Format (HTML / YAML / Lua DSL)..."
+        "title": "Factorio Menu Designer: Convert Format (Lua DSL / HTML / YAML)..."
       },
       {
         "command": "factorioMenuDesigner.diffControlLua",
