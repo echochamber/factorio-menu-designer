@@ -90,7 +90,7 @@ export class CompanionPanelManager {
       { viewColumn, preserveFocus },
       {
         enableScripts: true,
-        retainContextWhenHidden: true,
+        retainContextWhenHidden: this.mode !== 'picker',
         localResourceRoots: this.buildLocalResourceRoots(),
       },
     );
@@ -171,7 +171,7 @@ export class CompanionPanelManager {
       `img-src ${webview.cspSource} data: blob:`,
       `style-src ${webview.cspSource} 'unsafe-inline'`,
       `font-src ${webview.cspSource} data:`,
-      `script-src 'nonce-${nonce}' 'wasm-unsafe-eval'`,
+      `script-src ${webview.cspSource} 'nonce-${nonce}' 'wasm-unsafe-eval'`,
       `connect-src ${webview.cspSource}`,
     ].join('; ');
 
@@ -195,7 +195,7 @@ export class CompanionPanelManager {
   </head>
   <body data-wv-mode="${this.mode}">
     <div id="app"></div>
-    <script nonce="${nonce}" src="${jsUri.toString()}"></script>
+    <script type="module" nonce="${nonce}" src="${jsUri.toString()}"></script>
   </body>
 </html>`;
   }

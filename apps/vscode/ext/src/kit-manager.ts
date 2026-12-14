@@ -46,11 +46,11 @@ export function validateKitDir(
   }
 }
 
-export function resolveKitDir(opts: {
+export function resolveKitWithManifest(opts: {
   configuredPath?: string;
   workspaceRoots: readonly string[];
   globalStorageDir?: string;
-}): string | null {
+}): { dir: string; manifest: LoadedPackManifest } | null {
   const candidates: string[] = [];
   const configured = opts.configuredPath?.trim();
   if (configured) {
@@ -66,12 +66,24 @@ export function resolveKitDir(opts: {
   }
 
   for (const dir of candidates) {
-    if (validateKitDir(dir).ok) return dir;
+    const res = validateKitDir(dir);
+    if (res.ok) return { dir, manifest: res.manifest };
   }
   return null;
 }
 
-export function loadKitManifestOrWireframe(kitDir: string | null): {
+export function resolveKitDir(opts: {
+  configuredPath?: string;
+  workspaceRoots: readonly string[];
+  globalStorageDir?: string;
+}): string | null {
+  return resolveKitWithManifest(opts)?.dir ?? null;
+}
+
+export function loadKitManifestOrWireframe(
+  kitDir: string | null,
+  prevalidatedManifest?: LoadedPackManifest,
+): {
   manifest: PackCatalog;
   kitCss?: string;
   label: string;
@@ -79,18 +91,14 @@ export function loadKitManifestOrWireframe(kitDir: string | null): {
   resolvedDir: string | null;
 } {
   if (kitDir) {
-    const res = validateKitDir(kitDir);
-    if (res.ok) {
-      const ver = res.manifest.made_from?.game_version?.trim();
-      let kitCss: string | undefined;
-      try {
-        kitCss = readFileSync(join(kitDir, 'kit.css'), 'utf8');
-      } catch {
-        kitCss = undefined;
-      }
+    const manifest = prevalidatedManifest ?? (() => {
+      const res = validateKitDir(kitDir);
+      return res.ok ? res.manifest : null;
+    })();
+    if (manifest) {
+      const ver = manifest.made_from?.game_version?.trim();
       return {
-        manifest: res.manifest,
-        kitCss,
+        manifest,
         label: ver ? `Factorio ${ver}` : 'Extracted Kit',
         isWireframe: false,
         resolvedDir: kitDir,

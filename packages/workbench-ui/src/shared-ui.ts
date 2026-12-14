@@ -81,24 +81,41 @@ export function renderPager(
   nextBtn.disabled = page >= totalPages;
 }
 
-export function fitSwatchSlot(slot: HTMLElement): void {
-  const box = slot.parentElement;
-  if (!box) return;
-  slot.style.transform = '';
-  slot.style.margin = '';
-  const naturalW = slot.scrollWidth || slot.offsetWidth;
-  const naturalH = slot.scrollHeight || slot.offsetHeight;
-  if (!naturalW || !naturalH) return;
-  const availW = Math.max(40, box.clientWidth - 16);
-  const maxH = 100;
-  const scale = Math.min(0.92, availW / naturalW, maxH / naturalH);
-  if (scale < 0.999) {
-    slot.style.transform = `scale(${scale.toFixed(3)})`;
-    // Collapse the flex layout box to the scaled visual footprint so the swatch stays centered without clipping.
-    const trimH = (naturalH * (1 - scale)) / 2;
-    const trimW = (naturalW * (1 - scale)) / 2;
-    slot.style.margin = `${-trimH.toFixed(1)}px ${-trimW.toFixed(1)}px`;
+export function fitSwatchSlots(slots: Iterable<HTMLElement>): void {
+  const list: Array<{ slot: HTMLElement; box: HTMLElement }> = [];
+  for (const slot of slots) {
+    const box = slot.parentElement;
+    if (!box) continue;
+    slot.style.transform = '';
+    slot.style.margin = '';
+    list.push({ slot, box });
   }
+  if (!list.length) return;
+
+  // Read all layout metrics in one pass before writing transforms to avoid N forced synchronous reflows.
+  const measurements = list.map(({ slot, box }) => ({
+    slot,
+    naturalW: slot.scrollWidth || slot.offsetWidth,
+    naturalH: slot.scrollHeight || slot.offsetHeight,
+    availW: Math.max(40, box.clientWidth - 16),
+  }));
+
+  const maxH = 100;
+  for (const { slot, naturalW, naturalH, availW } of measurements) {
+    if (!naturalW || !naturalH) continue;
+    const scale = Math.min(0.92, availW / naturalW, maxH / naturalH);
+    if (scale < 0.999) {
+      slot.style.transform = `scale(${scale.toFixed(3)})`;
+      // Collapse the flex layout box to the scaled visual footprint so the swatch stays centered without clipping.
+      const trimH = (naturalH * (1 - scale)) / 2;
+      const trimW = (naturalW * (1 - scale)) / 2;
+      slot.style.margin = `${-trimH.toFixed(1)}px ${-trimW.toFixed(1)}px`;
+    }
+  }
+}
+
+export function fitSwatchSlot(slot: HTMLElement): void {
+  fitSwatchSlots([slot]);
 }
 
 export function createStyleRow(
@@ -244,6 +261,7 @@ export function makeStyleSwatchObserver(
 ): IntersectionObserver {
   return new IntersectionObserver(
     (entries, obs) => {
+      const slotsToFit: HTMLElement[] = [];
       for (const item of entries) {
         if (!item.isIntersecting) continue;
         const container = item.target as HTMLElement;
@@ -255,13 +273,16 @@ export function makeStyleSwatchObserver(
         const curSlot = container.querySelector<HTMLElement>('[data-swatch-role="current"]');
         if (curSlot && currentHtml && effectiveSel) {
           curSlot.innerHTML = currentHtml;
-          fitSwatchSlot(curSlot);
+          slotsToFit.push(curSlot);
         }
         const candSlot = container.querySelector<HTMLElement>('[data-swatch-role="candidate"]');
         if (candSlot) {
           candSlot.innerHTML = renderStyleSwatchHtml(effectiveSel, latestDoc, sName, sType, manifest);
-          fitSwatchSlot(candSlot);
+          slotsToFit.push(candSlot);
         }
+      }
+      if (slotsToFit.length) {
+        fitSwatchSlots(slotsToFit);
       }
     },
     { root: rootEl, rootMargin: '120px' },

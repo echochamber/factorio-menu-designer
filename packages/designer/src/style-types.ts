@@ -1,7 +1,14 @@
 // What the library knows of the game's GUI styles: per style type, the properties it understands and the shape of
 // each value. A property outside these lists is kept as unknown (normalise.ts), which is how a property the game
 // adds later shows up in the parity report. The lists are the game's as of 2.1.25 (KNOWN_GAME_VERSIONS).
-import { z } from 'zod';
+
+export type StyleSafeParseResult =
+  | { success: true; data: unknown }
+  | { success: false; error: { issues: Array<{ message: string }> } };
+
+export interface StyleValueSchema {
+  safeParse(value: unknown): StyleSafeParseResult;
+}
 
 /** Game versions these lists were checked against. A newer game still runs; check names what is new. */
 export const KNOWN_GAME_VERSIONS = ['2.1.25'];
@@ -50,29 +57,76 @@ export const TYPE_PROPERTIES: Record<string, string[]> = {
   vertical_scrollbar_style: ['background_graphical_set', 'thumb_button_style'],
 };
 
-const num = z.number();
-const bool = z.boolean();
-const str = z.string();
-const colour = z.union([z.array(z.number()).min(0).max(4), z.object({ r: num.optional(), g: num.optional(), b: num.optional(), a: num.optional() }).strict()]);
-const stretch = z.enum(['on', 'off', 'auto', 'stretch_and_expand']);
-const sizeValue = z.union([num, z.tuple([num, num])]);
-const object = z.record(z.string(), z.unknown());
-/** A nested style: a style's name, or a style specification with its own `type`. */
-const nested = z.union([str, object]);
+const BASE_PROPERTY_SET = new Set(BASE_PROPERTIES);
+const TYPE_PROPERTY_SETS: Record<string, Set<string>> = Object.fromEntries(
+  Object.entries(TYPE_PROPERTIES).map(([k, v]) => [k, new Set(v)]),
+);
 
-const EXACT: Record<string, z.ZodType> = {
+const ok = (data: unknown): StyleSafeParseResult => ({ success: true, data });
+const fail = (message: string): StyleSafeParseResult => ({ success: false, error: { issues: [{ message }] } });
+
+const isPlainObject = (v: unknown): v is Record<string, unknown> =>
+  typeof v === 'object' && v !== null && !Array.isArray(v);
+const isFiniteNumber = (v: unknown): v is number => typeof v === 'number' && Number.isFinite(v);
+
+const makeSchema = (check: (v: unknown) => string | null): StyleValueSchema => ({
+  safeParse(value: unknown): StyleSafeParseResult {
+    const err = check(value);
+    return err === null ? ok(value) : fail(err);
+  },
+});
+
+const num = makeSchema((v) => (isFiniteNumber(v) ? null : 'Expected number'));
+const bool = makeSchema((v) => (typeof v === 'boolean' ? null : 'Expected boolean'));
+const str = makeSchema((v) => (typeof v === 'string' ? null : 'Expected string'));
+const anyVal = makeSchema(() => null);
+const object = makeSchema((v) => (isPlainObject(v) ? null : 'Expected object'));
+/** A nested style: a style's name, or a style specification with its own `type`. */
+const nested = makeSchema((v) => (typeof v === 'string' || isPlainObject(v) ? null : 'Expected string or object'));
+
+const makeEnum = (values: readonly string[]): StyleValueSchema => {
+  const allowed = new Set(values);
+  const label = values.join(' | ');
+  return makeSchema((v) => (typeof v === 'string' && allowed.has(v) ? null : `Expected one of: ${label}`));
+};
+
+const COLOUR_KEYS = new Set(['r', 'g', 'b', 'a']);
+const colour = makeSchema((v) => {
+  if (Array.isArray(v)) {
+    if (v.length <= 4 && v.every(isFiniteNumber)) return null;
+    return 'Expected color array of 0-4 numbers';
+  }
+  if (isPlainObject(v)) {
+    for (const [k, val] of Object.entries(v)) {
+      if (!COLOUR_KEYS.has(k)) return `Unrecognized color key "${k}"`;
+      if (val !== undefined && !isFiniteNumber(val)) return `Expected number for color.${k}`;
+    }
+    return null;
+  }
+  return 'Expected color array or { r, g, b, a } object';
+});
+
+const stretch = makeEnum(['on', 'off', 'auto', 'stretch_and_expand']);
+const sizeValue = makeSchema((v) => {
+  if (isFiniteNumber(v)) return null;
+  if (Array.isArray(v) && v.length === 2 && isFiniteNumber(v[0]) && isFiniteNumber(v[1])) return null;
+  return 'Expected number or [width, height] tuple';
+});
+const spacingValue = makeSchema((v) => (isFiniteNumber(v) || Array.isArray(v) ? null : 'Expected number or array'));
+
+const EXACT: Record<string, StyleValueSchema> = {
   parent: str,
   type: str,
-  horizontal_align: z.enum(['left', 'center', 'right']),
-  vertical_align: z.enum(['top', 'center', 'bottom']),
-  icon_horizontal_align: z.enum(['left', 'center', 'right']),
+  horizontal_align: makeEnum(['left', 'center', 'right']),
+  vertical_align: makeEnum(['top', 'center', 'bottom']),
+  icon_horizontal_align: makeEnum(['left', 'center', 'right']),
   horizontally_stretchable: stretch,
   vertically_stretchable: stretch,
   horizontally_squashable: stretch,
   vertically_squashable: stretch,
   size: sizeValue,
   natural_size: sizeValue,
-  horizontal_spacing: z.union([num, z.array(z.unknown())]),
+  horizontal_spacing: spacingValue,
   font: str,
   badge_font: str,
   level_font: str,
@@ -80,12 +134,12 @@ const EXACT: Record<string, z.ZodType> = {
   tooltip: str,
   effect: str,
   rich_text_setting: str,
-  other_colors: z.unknown(),
-  line_colors: z.unknown(),
-  column_widths: z.unknown(),
-  column_alignments: z.unknown(),
-  left_click_sound: z.unknown(),
-  opened_sound: z.unknown(),
+  other_colors: anyVal,
+  line_colors: anyVal,
+  column_widths: anyVal,
+  column_alignments: anyVal,
+  left_click_sound: anyVal,
+  opened_sound: anyVal,
   border: object,
   embed_text_in_bar: bool,
   progress_bar_shadow: object,
@@ -99,7 +153,7 @@ const EXACT: Record<string, z.ZodType> = {
 };
 
 /** The schema of a known property's value, by its name. */
-export function valueSchema(property: string): z.ZodType {
+export function valueSchema(property: string): StyleValueSchema {
   const exact = EXACT[property];
   if (exact) return exact;
   if (/_color$|^color$/.test(property)) return colour;
@@ -111,7 +165,7 @@ export function valueSchema(property: string): z.ZodType {
 
 /** Whether `property` is known for a style of `type`. */
 export function isKnown(type: string, property: string): boolean {
-  return BASE_PROPERTIES.includes(property) || (TYPE_PROPERTIES[type]?.includes(property) ?? false);
+  return BASE_PROPERTY_SET.has(property) || (TYPE_PROPERTY_SETS[type]?.has(property) ?? false);
 }
 
 /** Shorthands: setting the key in a child replaces what a parent set for each of the listed properties. */

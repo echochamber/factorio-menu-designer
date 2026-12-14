@@ -298,6 +298,9 @@ document.querySelectorAll<HTMLButtonElement>('[data-companion-tab]').forEach((bt
   btn.addEventListener('click', () => {
     const target = btn.dataset.companionTab === 'styles' ? 'styles' : 'icons';
     setCompanionTab(target);
+    if (target === 'styles') {
+      catalogBrowser.refreshIfVisible();
+    }
   });
 });
 
@@ -468,6 +471,10 @@ window.addEventListener('message', (event: MessageEvent<unknown>) => {
     const textChanged = msg.source !== currentSource || msg.format !== currentFormat;
     if (msg.uri !== undefined) lastDocUri = msg.uri;
 
+    const prevSelKey = selectedElement
+      ? `${selectedElement.format}:${selectedElement.tag}:${selectedElement.tagStart}:${selectedElement.currentStyle ?? ''}:${selectedElement.currentSprite ?? ''}`
+      : '';
+
     currentSource = msg.source;
     currentFormat = msg.format;
     currentCursorOffset = msg.cursorOffset ?? 0;
@@ -483,8 +490,14 @@ window.addEventListener('message', (event: MessageEvent<unknown>) => {
     if (msg.selection !== undefined && msg.selection !== null) {
       selectedElement = msg.selection;
     }
-    catalogBrowser.onSelectionChanged();
-    pickers.onSelectionChanged();
+
+    const nextSelKey = selectedElement
+      ? `${selectedElement.format}:${selectedElement.tag}:${selectedElement.tagStart}:${selectedElement.currentStyle ?? ''}:${selectedElement.currentSprite ?? ''}`
+      : '';
+    if (prevSelKey !== nextSelKey || uriChanged) {
+      catalogBrowser.onSelectionChanged();
+      pickers.onSelectionChanged();
+    }
     return;
   }
 

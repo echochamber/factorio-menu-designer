@@ -70,6 +70,16 @@ export class CatalogBrowserController {
   private styleListMatchSelected = true;
   private iconObserver: IntersectionObserver | null = null;
   private styleListObserver: IntersectionObserver | null = null;
+  private cachedManifest: PackManifestLite | null = null;
+  private sortedIcons: Array<{
+    name: string;
+    abbrev: string;
+    cat: string;
+    info: PackManifestLite['icons'][string];
+  }> = [];
+  private styleListDirty = false;
+  private iconSearchTimer: ReturnType<typeof setTimeout> | undefined;
+  private styleSearchTimer: ReturnType<typeof setTimeout> | undefined;
 
   constructor(opts: CatalogBrowserOptions) {
     this.bridge = opts.bridge;
@@ -85,13 +95,26 @@ export class CatalogBrowserController {
     return this.styleSearchEl;
   }
 
+  private ensureSortedIcons(manifest: PackManifestLite) {
+    if (this.cachedManifest === manifest) return this.sortedIcons;
+    this.cachedManifest = manifest;
+    this.sortedIcons = Object.entries(manifest.icons)
+      .sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0))
+      .map(([name, info]) => ({
+        name,
+        abbrev: abbreviateIconPath(name),
+        cat: name.includes('/') ? name.split('/')[0]! : 'sprite',
+        info,
+      }));
+    return this.sortedIcons;
+  }
+
   populate(): void {
     const { manifest, doc } = this.opts.getState();
-    const icons = Object.entries(manifest.icons);
+    const icons = this.ensureSortedIcons(manifest);
     const catCounts = new Map<string, number>();
-    for (const [name] of icons) {
-      const cat = name.includes('/') ? name.split('/')[0]! : 'sprite';
-      catCounts.set(cat, (catCounts.get(cat) ?? 0) + 1);
+    for (const item of icons) {
+      catCounts.set(item.cat, (catCounts.get(item.cat) ?? 0) + 1);
     }
     const cats = [...catCounts.keys()].sort();
     this.iconCatEl.replaceChildren(
@@ -112,6 +135,7 @@ export class CatalogBrowserController {
 
     this.iconPage = 1;
     this.styleListPage = 1;
+    this.styleListDirty = false;
     this.updateStyleSelectionBar();
     this.renderIconGrid();
     this.renderStyleList();
@@ -120,7 +144,19 @@ export class CatalogBrowserController {
   onSelectionChanged(): void {
     this.styleListPage = 1;
     this.updateStyleSelectionBar();
+    if (this.styleListEl.closest('[hidden]')) {
+      this.styleListDirty = true;
+      return;
+    }
+    this.styleListDirty = false;
     this.renderStyleList();
+  }
+
+  refreshIfVisible(): void {
+    if (this.styleListDirty && !this.styleListEl.closest('[hidden]')) {
+      this.styleListDirty = false;
+      this.renderStyleList();
+    }
   }
 
   updateStyleSelectionBar(): void {
@@ -153,16 +189,14 @@ export class CatalogBrowserController {
     const { manifest, provider } = this.opts.getState();
     const query = this.iconSearchEl.value.trim();
     const cat = this.iconCatEl.value;
-    const all = Object.entries(manifest.icons).sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0));
+    const all = this.ensureSortedIcons(manifest);
 
     const ranked: { name: string; abbrev: string; info: PackManifestLite['icons'][string]; score: number }[] = [];
-    for (const [name, info] of all) {
-      const itemCat = name.includes('/') ? name.split('/')[0]! : 'sprite';
-      if (cat && itemCat !== cat) continue;
-      const abbrev = abbreviateIconPath(name);
-      const score = query ? fuzzyScoreAny(query, [abbrev, name, info.class]) : 0;
+    for (const item of all) {
+      if (cat && item.cat !== cat) continue;
+      const score = query ? fuzzyScoreAny(query, [item.abbrev, item.name, item.info.class]) : 0;
       if (score === null) continue;
-      ranked.push({ name, abbrev, info, score });
+      ranked.push({ name: item.name, abbrev: item.abbrev, info: item.info, score });
     }
     if (query) {
       ranked.sort((a, b) => b.score - a.score || (a.name < b.name ? -1 : 1));
@@ -313,7 +347,8 @@ export class CatalogBrowserController {
 
     this.iconSearchEl.addEventListener('input', () => {
       this.iconPage = 1;
-      this.renderIconGrid();
+      clearTimeout(this.iconSearchTimer);
+      this.iconSearchTimer = setTimeout(() => this.renderIconGrid(), 50);
     });
     this.iconCatEl.addEventListener('change', () => {
       this.iconPage = 1;
@@ -339,7 +374,8 @@ export class CatalogBrowserController {
     });
     this.styleSearchEl.addEventListener('input', () => {
       this.styleListPage = 1;
-      this.renderStyleList();
+      clearTimeout(this.styleSearchTimer);
+      this.styleSearchTimer = setTimeout(() => this.renderStyleList(), 50);
     });
     this.styleTypeEl.addEventListener('change', () => {
       if (this.styleTypeEl.value) this.styleListMatchSelected = false;

@@ -1,7 +1,14 @@
 // VS Code native language providers (Diagnostics, Hover, Completion, CodeAction, CodeLens, Formatting).
 import { parseBlueprintAuto, type PackCatalog } from '@echochamber/factorio-menu-designer';
 import * as vscode from 'vscode';
-import { blueprintFormatForFile, isBlueprintText } from './blueprint-files.js';
+import { blueprintFormatForFile, isBlueprintFileName, isBlueprintText } from './blueprint-files.js';
+
+export function isBlueprintDocument(doc: vscode.TextDocument): boolean {
+  if (isBlueprintFileName(doc.fileName)) return true;
+  const headerLines = Math.min(5, doc.lineCount);
+  const header = headerLines > 0 ? doc.getText(new vscode.Range(0, 0, headerLines, 0)) : '';
+  return isBlueprintText(doc.fileName, header);
+}
 import {
   computeCompletions,
   computeDiagnostics,
@@ -36,11 +43,11 @@ export function registerLanguageProviders(
   context.subscriptions.push(diagnostics, codeLensEmitter);
 
   const refreshDiagnostics = (doc: vscode.TextDocument) => {
-    const text = doc.getText();
-    if (!isBlueprintText(doc.fileName, text)) {
+    if (!isBlueprintDocument(doc)) {
       diagnostics.delete(doc.uri);
       return;
     }
+    const text = doc.getText();
     const format = blueprintFormatForFile(doc.fileName, text);
     const { diagnostics: raw } = computeDiagnostics(text, format, host.getManifest());
     const maxLine = Math.max(0, doc.lineCount - 1);
@@ -67,8 +74,8 @@ export function registerLanguageProviders(
 
   const hoverProvider: vscode.HoverProvider = {
     provideHover(doc, position) {
+      if (!isBlueprintDocument(doc)) return null;
       const text = doc.getText();
-      if (!isBlueprintText(doc.fileName, text)) return null;
       const entry = computeHoverContent(text, doc.offsetAt(position));
       if (!entry) return null;
 
@@ -96,16 +103,18 @@ export function registerLanguageProviders(
 
   const completionProvider: vscode.CompletionItemProvider = {
     provideCompletionItems(doc, position) {
+      if (!isBlueprintDocument(doc)) return undefined;
       const text = doc.getText();
-      if (!isBlueprintText(doc.fileName, text)) return undefined;
       const format = blueprintFormatForFile(doc.fileName, text);
-      const parsed = parseBlueprintAuto(text, format);
+      const lineBefore = doc.lineAt(position.line).text.slice(0, position.character);
+      const needsCustomStyles = /(?:^|[\s,{])(?:style|parent)\s*[:=]/.test(lineBefore);
+      const customStyles = needsCustomStyles ? parseBlueprintAuto(text, format).styles : [];
       const descriptors = computeCompletions(
         text,
         doc.offsetAt(position),
         format,
         host.getManifest(),
-        parsed.styles,
+        customStyles,
       );
       return descriptors.map((d) => {
         const vsKind =
@@ -132,8 +141,8 @@ export function registerLanguageProviders(
 
   const codeActionProvider: vscode.CodeActionProvider = {
     provideCodeActions(doc, range) {
+      if (!isBlueprintDocument(doc)) return undefined;
       const text = doc.getText();
-      if (!isBlueprintText(doc.fileName, text)) return undefined;
       const format = blueprintFormatForFile(doc.fileName, text);
       const descriptors = computeQuickActions(text, doc.offsetAt(range.start), format);
       return descriptors.map((desc) => {
@@ -172,8 +181,7 @@ export function registerLanguageProviders(
         .getConfiguration('factorioMenuDesigner')
         .get<boolean>('codeLens.enabled', true);
       if (!enabled) return [];
-      const text = doc.getText();
-      if (!isBlueprintText(doc.fileName, text)) return [];
+      if (!isBlueprintDocument(doc)) return [];
 
       const topRange = new vscode.Range(0, 0, 0, 0);
       return [
@@ -191,8 +199,8 @@ export function registerLanguageProviders(
 
   const formattingProvider: vscode.DocumentFormattingEditProvider = {
     provideDocumentFormattingEdits(doc) {
+      if (!isBlueprintDocument(doc)) return [];
       const text = doc.getText();
-      if (!isBlueprintText(doc.fileName, text)) return [];
       const format = blueprintFormatForFile(doc.fileName, text);
       const res = computeFormattedDocument(text, format);
       if (!res.ok) {

@@ -137,6 +137,11 @@ let activeBlueprintFormat: BlueprintFormat = 'html';
 let diskWatcher: WatchStop | null = null;
 let diskDirty = false;
 let toastTimer: ReturnType<typeof setTimeout> | undefined;
+let renderDebounceTimer: ReturnType<typeof setTimeout> | undefined;
+let persistDebounceTimer: ReturnType<typeof setTimeout> | undefined;
+let scrollBarRafId = 0;
+let cachedCheckpointKey = '';
+let cachedCheckpoint: SavedCheckpoint | null = null;
 
 let markupEditor!: CodeEditor;
 let luaEditor!: CodeEditor;
@@ -193,26 +198,40 @@ function luaContextKey(): string {
 }
 
 function loadCheckpoint(): SavedCheckpoint | null {
-  const raw = storageAdapter.getItem(CHECKPOINT_STORAGE_PREFIX + luaContextKey());
-  if (!raw) return null;
+  const ctxKey = luaContextKey();
+  if (ctxKey === cachedCheckpointKey) return cachedCheckpoint;
+  cachedCheckpointKey = ctxKey;
+  const raw = storageAdapter.getItem(CHECKPOINT_STORAGE_PREFIX + ctxKey);
+  if (!raw) {
+    cachedCheckpoint = null;
+    return null;
+  }
   try {
     const parsed = JSON.parse(raw) as Partial<SavedCheckpoint>;
-    if (typeof parsed.source !== 'string') return null;
+    if (typeof parsed.source !== 'string') {
+      cachedCheckpoint = null;
+      return null;
+    }
     const format: BlueprintFormat =
       parsed.format === 'yaml' || parsed.format === 'lua' ? parsed.format : 'html';
-    return { source: parsed.source, format, savedAt: Number(parsed.savedAt) || Date.now() };
+    cachedCheckpoint = { source: parsed.source, format, savedAt: Number(parsed.savedAt) || Date.now() };
+    return cachedCheckpoint;
   } catch {
+    cachedCheckpoint = null;
     return null;
   }
 }
 
 function saveCheckpoint() {
+  const ctxKey = luaContextKey();
   const cp: SavedCheckpoint = {
     source: markupEditor.getValue(),
     format: activeBlueprintFormat,
     savedAt: Date.now(),
   };
-  storageAdapter.setItem(CHECKPOINT_STORAGE_PREFIX + luaContextKey(), JSON.stringify(cp));
+  cachedCheckpointKey = ctxKey;
+  cachedCheckpoint = cp;
+  storageAdapter.setItem(CHECKPOINT_STORAGE_PREFIX + ctxKey, JSON.stringify(cp));
   workbench.setCheckpoint(cp);
   updateSourceBarState();
   showToast('Checkpoint saved');
@@ -583,6 +602,7 @@ function syncSelectedElementFromCursor() {
 }
 
 function persistEditorBuffer() {
+  clearTimeout(persistDebounceTimer);
   if (activeSourceKind === 'file' && activeProtoFile) {
     diskDirty = true;
   } else {
@@ -590,11 +610,33 @@ function persistEditorBuffer() {
   }
 }
 
+function schedulePersistEditorBuffer() {
+  if (activeSourceKind === 'file' && activeProtoFile) {
+    diskDirty = true;
+    return;
+  }
+  clearTimeout(persistDebounceTimer);
+  const exampleId = activeExampleId;
+  persistDebounceTimer = setTimeout(() => {
+    if (activeSourceKind === 'example' && activeExampleId === exampleId) {
+      storageAdapter.setItem(EXAMPLE_SOURCE_PREFIX + exampleId, markupEditor.getValue());
+    }
+  }, 400);
+}
+
 function renderBlueprint() {
+  clearTimeout(renderDebounceTimer);
   const doc: BlueprintDocument = parseBlueprintAuto(markupEditor.getValue(), activeBlueprintFormat);
   workbench.setDocument(doc);
   updateSourceBarState();
   syncSelectedElementFromCursor();
+}
+
+function scheduleRenderBlueprint() {
+  clearTimeout(renderDebounceTimer);
+  renderDebounceTimer = setTimeout(() => {
+    renderBlueprint();
+  }, 120);
 }
 
 function openStylePickerRequest(): PickerOpenRequest | null {
@@ -636,7 +678,8 @@ function openSpritePickerRequest(): PickerOpenRequest | null {
 async function applyProvider(next: AssetProvider) {
   try {
     await workbench.applyProvider(next);
-    renderBlueprint();
+    updateSourceBarState();
+    syncSelectedElementFromCursor();
   } catch (err) {
     showToast((err as Error).message);
   }
@@ -825,6 +868,9 @@ function wireEvents() {
         pickers.closeAll();
       }
       syncEditorContextBar();
+      if (target === 'styles') {
+        catalogBrowser.refreshIfVisible();
+      }
       if (target === 'lua') {
         workbench.ensureLuaLiveOnTabSwitch();
       }
@@ -1112,14 +1158,18 @@ async function init() {
     initialValue: initialMarkup,
     ariaLabel: 'Menu HTML editor',
     onChange: () => {
-      persistEditorBuffer();
-      renderBlueprint();
+      schedulePersistEditorBuffer();
+      scheduleRenderBlueprint();
     },
     onCursorChange: () => {
       syncSelectedElementFromCursor();
     },
     onScroll: () => {
-      syncEditorContextBar();
+      if (scrollBarRafId) return;
+      scrollBarRafId = requestAnimationFrame(() => {
+        scrollBarRafId = 0;
+        syncEditorContextBar();
+      });
     },
     getHoverObstacleRect: () => (editorContextBar.hidden ? null : editorContextBar.getBoundingClientRect()),
     onFormat: formatMarkupEditor,
@@ -1161,6 +1211,7 @@ async function init() {
   workbench.setCheckpoint(loadCheckpoint());
 
   wireEvents();
+  workbench.setDocument(parseBlueprintAuto(markupEditor.getValue(), activeBlueprintFormat));
   await applyProvider(new WireframeFallbackProvider());
   if (hasFsApi) void restoreSavedHandles();
 }

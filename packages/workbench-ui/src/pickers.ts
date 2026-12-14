@@ -39,7 +39,7 @@ import {
   byId,
   createStyleRow,
   filterAndRankStyles,
-  fitSwatchSlot,
+  fitSwatchSlots,
   getAllStyles,
   makeStyleSwatchObserver,
   renderPager,
@@ -159,6 +159,8 @@ export class PickerSuiteController {
   private stylePickerMode: 'element' | 'style-parent' = 'element';
 
   private spriteCatalogCache: SpriteCatalogItem[] = [];
+  private spriteTabsCache: ReturnType<typeof availableSpriteTabs> | null = null;
+  private spriteSubgroupsCache = new Map<string, ReturnType<typeof groupSpritesForTab>>();
   private spriteMenuOpen = false;
   private spriteMenuExpanded = false;
   private spriteMenuAnchorRect: AnchorRectLike | null = null;
@@ -179,6 +181,8 @@ export class PickerSuiteController {
   private styleCloseTimer: ReturnType<typeof setTimeout> | undefined;
   private spriteCloseTimer: ReturnType<typeof setTimeout> | undefined;
   private calloutCloseTimer: ReturnType<typeof setTimeout> | undefined;
+  private jumpRailRafId = 0;
+  private readonly listenerAbort = new AbortController();
 
   constructor(opts: PickerSuiteOptions) {
     this.bridge = opts.bridge;
@@ -244,10 +248,41 @@ export class PickerSuiteController {
   refreshSpriteCatalog(): void {
     const { manifest } = this.opts.getState();
     this.spriteCatalogCache = buildSpriteCatalog(manifest.icons);
+    this.spriteTabsCache = null;
+    this.spriteSubgroupsCache.clear();
     this.styleMenuPage = 1;
     this.spriteMenuPage = 1;
     if (this.styleMenuOpen) this.renderStyleMenu();
     if (this.spriteMenuOpen) this.renderSpriteMenu();
+  }
+
+  private getAvailableSpriteTabs() {
+    if (!this.spriteTabsCache) {
+      this.spriteTabsCache = availableSpriteTabs(this.spriteCatalogCache);
+    }
+    return this.spriteTabsCache;
+  }
+
+  private getSubgroupsForTab(tabId: string) {
+    let cached = this.spriteSubgroupsCache.get(tabId);
+    if (!cached) {
+      cached = groupSpritesForTab(this.spriteCatalogCache, tabId);
+      this.spriteSubgroupsCache.set(tabId, cached);
+    }
+    return cached;
+  }
+
+  dispose(): void {
+    this.listenerAbort.abort();
+    clearTimeout(this.styleCloseTimer);
+    clearTimeout(this.spriteCloseTimer);
+    clearTimeout(this.calloutCloseTimer);
+    if (this.jumpRailRafId) {
+      cancelAnimationFrame(this.jumpRailRafId);
+      this.jumpRailRafId = 0;
+    }
+    this.styleMenuObserver?.disconnect();
+    this.spriteMenuObserver?.disconnect();
   }
 
   onSelectionChanged(): void {
@@ -1015,7 +1050,7 @@ export class PickerSuiteController {
     const query = this.spriteMenuSearch.value.trim();
     this.renderSpriteInFileBar(currentSprite, query);
 
-    const tabs = availableSpriteTabs(this.spriteCatalogCache);
+    const tabs = this.getAvailableSpriteTabs();
     if (tabs.length && !tabs.some((t) => t.tab.id === this.spriteMenuTab)) {
       this.spriteMenuTab = tabs[0]!.tab.id;
     }
@@ -1191,7 +1226,7 @@ export class PickerSuiteController {
       return;
     }
 
-    const subgroups = groupSpritesForTab(this.spriteCatalogCache, this.spriteMenuTab);
+    const subgroups = this.getSubgroupsForTab(this.spriteMenuTab);
     if (subgroups.length && !subgroups.some((g) => g.id === this.spriteMenuSubgroup)) {
       this.spriteMenuSubgroup =
         subgroupIdForSprite(this.spriteCatalogCache, this.spriteMenuTab, currentSprite) ?? subgroups[0]!.id;
@@ -1495,9 +1530,11 @@ export class PickerSuiteController {
         500,
         620,
       );
+      const populatedSlots: HTMLElement[] = [];
       for (const slot of this.styleMenuList.querySelectorAll<HTMLElement>('[data-swatch-role]')) {
-        if (slot.innerHTML) fitSwatchSlot(slot);
+        if (slot.innerHTML) populatedSlots.push(slot);
       }
+      fitSwatchSlots(populatedSlots);
       this.syncPickerDocCallout();
       this.styleMenuSearch.focus();
     });
@@ -1603,7 +1640,17 @@ export class PickerSuiteController {
     });
 
     this.styleMenuList.addEventListener('mouseleave', () => this.opts.onClearTransientPreview?.(false));
-    this.styleMenuList.addEventListener('scroll', () => this.syncStyleJumpRailActive(), { passive: true });
+    this.styleMenuList.addEventListener(
+      'scroll',
+      () => {
+        if (this.jumpRailRafId) return;
+        this.jumpRailRafId = requestAnimationFrame(() => {
+          this.jumpRailRafId = 0;
+          this.syncStyleJumpRailActive();
+        });
+      },
+      { passive: true },
+    );
     this.spriteMenuBody.addEventListener('mouseleave', () => this.opts.onClearTransientPreview?.(false));
     this.spriteInFileList.addEventListener('mouseleave', () => this.opts.onClearTransientPreview?.(false));
 
@@ -1641,25 +1688,29 @@ export class PickerSuiteController {
       this.applyColorRgb(hexToFactorioRgb(this.colorCustomInput.value));
     });
 
-    document.addEventListener('click', (e) => {
-      const target = e.target as HTMLElement;
-      if (this.opts.isOutsideClickIgnored?.(target)) return;
-      if (this.fontMenuOpen && !this.fontMenuPopover.contains(target)) this.setFontMenuOpen(false);
-      if (this.colorMenuOpen && !this.colorMenuPopover.contains(target)) this.setColorMenuOpen(false);
-      if (
-        this.styleMenuOpen &&
-        !this.styleMenuPopover.contains(target) &&
-        !this.pickerDocCallout.contains(target)
-      ) {
-        this.setStyleMenuOpen(false);
-      }
-      if (
-        this.spriteMenuOpen &&
-        !this.spriteMenuPopover.contains(target) &&
-        !this.pickerDocCallout.contains(target)
-      ) {
-        this.setSpriteMenuOpen(false);
-      }
-    });
+    document.addEventListener(
+      'click',
+      (e) => {
+        const target = e.target as HTMLElement;
+        if (this.opts.isOutsideClickIgnored?.(target)) return;
+        if (this.fontMenuOpen && !this.fontMenuPopover.contains(target)) this.setFontMenuOpen(false);
+        if (this.colorMenuOpen && !this.colorMenuPopover.contains(target)) this.setColorMenuOpen(false);
+        if (
+          this.styleMenuOpen &&
+          !this.styleMenuPopover.contains(target) &&
+          !this.pickerDocCallout.contains(target)
+        ) {
+          this.setStyleMenuOpen(false);
+        }
+        if (
+          this.spriteMenuOpen &&
+          !this.spriteMenuPopover.contains(target) &&
+          !this.pickerDocCallout.contains(target)
+        ) {
+          this.setSpriteMenuOpen(false);
+        }
+      },
+      { signal: this.listenerAbort.signal },
+    );
   }
 }

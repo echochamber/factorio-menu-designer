@@ -107,6 +107,34 @@ function collectStylesList(
     .map(([name, type]) => ({ name, type }));
 }
 
+interface CachedSpriteEntry {
+  name: string;
+  abbrev: string;
+  detail: string;
+  filterText: string;
+}
+
+const spriteEntriesCache = new WeakMap<PackCatalog, CachedSpriteEntry[]>();
+
+function getSortedSpriteEntries(manifest: PackCatalog): CachedSpriteEntry[] {
+  let cached = spriteEntriesCache.get(manifest);
+  if (!cached) {
+    cached = Object.entries(manifest.icons)
+      .sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0))
+      .map(([name, info]) => {
+        const abbrev = abbreviateIconPath(name);
+        return {
+          name,
+          abbrev,
+          detail: `${abbrev} (${info.w}x${info.h})`,
+          filterText: `${abbrev} ${name}`,
+        };
+      });
+    spriteEntriesCache.set(manifest, cached);
+  }
+  return cached;
+}
+
 function buildSpriteCompletions(
   manifest: PackCatalog,
   source: string,
@@ -117,20 +145,22 @@ function buildSpriteCompletions(
   const replaceFrom = pos - partial.length;
   const afterMatch = /^[a-zA-Z0-9_/-]*/.exec(source.slice(pos, lineEnd));
   const replaceTo = pos + (afterMatch?.[0]?.length ?? 0);
-  return Object.entries(manifest.icons)
-    .sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0))
-    .map(([name, info]) => {
-      const abbrev = abbreviateIconPath(name);
-      return {
-        kind: 'sprite' as const,
-        label: name,
-        detail: `${abbrev} (${info.w}x${info.h})`,
-        filterText: `${abbrev} ${name}`,
-        insertText: name,
-        replaceFrom,
-        replaceTo,
-      };
+  const needle = partial.toLowerCase();
+  const entries = getSortedSpriteEntries(manifest);
+  const out: CompletionDescriptor[] = [];
+  for (const e of entries) {
+    if (needle && !e.filterText.toLowerCase().includes(needle)) continue;
+    out.push({
+      kind: 'sprite',
+      label: e.name,
+      detail: e.detail,
+      filterText: e.filterText,
+      insertText: e.name,
+      replaceFrom,
+      replaceTo,
     });
+  }
+  return out;
 }
 
 export function computeCompletions(

@@ -113,15 +113,15 @@ jobs:
         env:
           VSCE_PAT: ${{ secrets.VSCE_PAT }}
         run: |
-          if [[ -z "$VSCE_PAT" ]]; then
-            echo "::notice::VSCE_PAT secret is not set; skipping Visual Studio Marketplace publish."
-            exit 0
-          fi
           PRE_FLAG=""
           if [[ "${{ inputs.pre_release }}" == "true" ]]; then
             PRE_FLAG="--pre-release"
           fi
-          npx --yes @vscode/vsce publish --packagePath "${{ steps.meta.outputs.vsix }}" $PRE_FLAG
+          if [[ -n "$VSCE_PAT" ]]; then
+            npx --yes @vscode/vsce publish --packagePath "${{ steps.meta.outputs.vsix }}" $PRE_FLAG
+          else
+            npx --yes @vscode/vsce publish --oidc --packagePath "${{ steps.meta.outputs.vsix }}" $PRE_FLAG
+          fi
 
       - name: Publish to Open VSX Registry
         if: ${{ github.event_name == 'push' || inputs.dry_run == false }}

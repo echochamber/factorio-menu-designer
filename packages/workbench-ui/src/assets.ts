@@ -17,6 +17,8 @@ export interface AssetProvider {
   readonly mode: 'wireframe' | 'local' | 'uri';
   readonly label: string;
   loadKitCss(): Promise<string>;
+  /** Optional stylesheet URL for native <link rel="stylesheet"> loading (avoids holding kit.css in JS heap). */
+  getKitCssHref?(): string | null;
   loadManifest(): Promise<PackManifestLite>;
   getIconUrl(spritePath: string): Promise<string | null>;
   dispose(): void;
@@ -155,6 +157,11 @@ export class UriBaseAssetProvider implements AssetProvider {
     }
     this.manifest = parsed;
     return parsed;
+  }
+
+  getKitCssHref(): string | null {
+    if (this.preloadedCss !== null) return null;
+    return this.resolveUrl('kit.css');
   }
 
   async loadKitCss(): Promise<string> {

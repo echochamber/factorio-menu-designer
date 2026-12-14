@@ -101,7 +101,17 @@ export class PreviewWorkbenchController {
   private latestDoc: BlueprintDocument = { styles: [], roots: [], diagnostics: [] };
   private latestControlLua = '';
   private latestDataLua = '';
+  private controlLuaDirty = true;
+  private dataLuaDirty = true;
   private checkpoint: SavedCheckpoint | null = null;
+  private cachedCheckpointDoc: { source: string; format: BlueprintFormat; doc: BlueprintDocument } | null = null;
+  private cachedCheckpointLua: {
+    doc: BlueprintDocument;
+    tab: 'control' | 'data';
+    fnName: string;
+    format: 'vanilla' | 'flib';
+    code: string;
+  } | null = null;
   private diffEmptyMessage: string | null = null;
   private testLuaSource = '';
 
@@ -118,11 +128,15 @@ export class PreviewWorkbenchController {
   private luaEmitFormat: 'vanilla' | 'flib' = 'vanilla';
   private luaViewMode: 'code' | 'diff' = 'code';
   private previewInspectMode = false;
+  private lastHoveredEl: HTMLElement | null = null;
   private currentScale = 1;
   private windowDragOffset = { x: 0, y: 0 };
   private previewRenderSeq = 0;
+  private lastCustomCss = '';
+  private lastIconCss = '';
   private transientPreviewActive = false;
   private transientDomRestore: (() => void) | null = null;
+  private readonly listenerAbort = new AbortController();
 
   constructor(opts: PreviewWorkbenchOptions) {
     this.bridge = opts.bridge;
@@ -155,10 +169,21 @@ export class PreviewWorkbenchController {
   }
 
   getControlLua(): string {
+    if (this.controlLuaDirty) {
+      this.latestControlLua = emitControlLua(this.latestDoc, {
+        fnName: this.getLuaFnName(),
+        format: this.luaEmitFormat,
+      });
+      this.controlLuaDirty = false;
+    }
     return this.latestControlLua;
   }
 
   getDataLua(): string {
+    if (this.dataLuaDirty) {
+      this.latestDataLua = emitDataLua(this.latestDoc);
+      this.dataLuaDirty = false;
+    }
     return this.latestDataLua;
   }
 
@@ -179,14 +204,12 @@ export class PreviewWorkbenchController {
   }
 
   setLuaEmitFormat(format: 'vanilla' | 'flib'): void {
+    if (format === this.luaEmitFormat) return;
     this.luaEmitFormat = format;
     this.luaEmitSwitch.querySelectorAll<HTMLButtonElement>('[data-lua-emit]').forEach((b) => {
       b.classList.toggle('active', b.dataset.luaEmit === format);
     });
-    this.latestControlLua = emitControlLua(this.latestDoc, {
-      fnName: this.getLuaFnName(),
-      format: this.luaEmitFormat,
-    });
+    this.controlLuaDirty = true;
     this.updateLuaOutput();
   }
 
@@ -199,6 +222,7 @@ export class PreviewWorkbenchController {
   }
 
   setTestLuaSource(code: string, scheduleResync = false): void {
+    if (code === this.testLuaSource) return;
     this.testLuaSource = code;
     if (!scheduleResync || !this.luaLive) return;
     clearTimeout(this.luaEditTimer);
@@ -208,10 +232,19 @@ export class PreviewWorkbenchController {
   }
 
   setCheckpoint(cp: SavedCheckpoint | null, opts?: DiffBaselineOptions): void {
+    const nextEmpty = opts && 'emptyMessage' in opts ? (opts.emptyMessage ?? null) : this.diffEmptyMessage;
+    const sameCp =
+      this.checkpoint === cp ||
+      (this.checkpoint !== null &&
+        cp !== null &&
+        this.checkpoint.source === cp.source &&
+        this.checkpoint.format === cp.format &&
+        this.checkpoint.label === cp.label);
+    if (sameCp && nextEmpty === this.diffEmptyMessage) return;
     this.checkpoint = cp;
-    if (opts && 'emptyMessage' in opts) {
-      this.diffEmptyMessage = opts.emptyMessage ?? null;
-    }
+    this.diffEmptyMessage = nextEmpty;
+    this.cachedCheckpointDoc = null;
+    this.cachedCheckpointLua = null;
     this.updateLuaOutput();
   }
 
@@ -228,10 +261,29 @@ export class PreviewWorkbenchController {
   async applyProvider(next: AssetProvider): Promise<PackManifestLite> {
     const prev = this.provider;
     try {
-      const [css, nextManifest] = await Promise.all([next.loadKitCss(), next.loadManifest()]);
+      const cssHref = next.getKitCssHref?.() ?? null;
+      const [css, nextManifest] = await Promise.all([
+        cssHref ? Promise.resolve('') : next.loadKitCss(),
+        next.loadManifest(),
+      ]);
       this.provider = next;
       this.manifest = nextManifest;
-      this.kitCssEl.textContent = css;
+      const existingLink = document.getElementById('kit-css-link') as HTMLLinkElement | null;
+      if (cssHref) {
+        this.kitCssEl.textContent = '';
+        if (existingLink) {
+          if (existingLink.href !== cssHref) existingLink.href = cssHref;
+        } else {
+          const link = document.createElement('link');
+          link.id = 'kit-css-link';
+          link.rel = 'stylesheet';
+          link.href = cssHref;
+          this.kitCssEl.insertAdjacentElement('afterend', link);
+        }
+      } else {
+        existingLink?.remove();
+        this.kitCssEl.textContent = css;
+      }
       prev.dispose();
       this.onProviderApplied?.(nextManifest, next);
       this.setDocument(this.latestDoc);
@@ -250,13 +302,14 @@ export class PreviewWorkbenchController {
     if (opts?.clearState) this.previewState.clear();
 
     this.latestDoc = doc;
+    this.controlLuaDirty = true;
+    this.dataLuaDirty = true;
     const diags = [...doc.diagnostics, ...validateBlueprint(doc, this.manifest)];
     this.renderDiagnostics(diags);
 
-    const fnName = this.luaFnInput.value.trim() || 'build';
-    this.latestControlLua = emitControlLua(doc, { fnName, format: this.luaEmitFormat });
-    this.latestDataLua = emitDataLua(doc);
-    this.updateLuaOutput();
+    if (this.rightTab !== 'preview') {
+      this.updateLuaOutput();
+    }
 
     if (this.luaLive) {
       void this.syncLuaSandbox();
@@ -278,9 +331,17 @@ export class PreviewWorkbenchController {
     if (userInitiated) this.luaUserStopped = true;
     this.luaLoadSeq++;
     clearTimeout(this.luaEditTimer);
+    this.luaSandbox.dispose();
     this.setLuaStatus('off', 'Off');
     this.renderLuaConsole([]);
     this.renderPreviewFromDoc(this.latestDoc, false);
+  }
+
+  dispose(): void {
+    this.listenerAbort.abort();
+    clearTimeout(this.luaEditTimer);
+    this.luaSandbox.dispose();
+    this.provider.dispose();
   }
 
   ensureLuaLiveOnTabSwitch(): void {
@@ -294,8 +355,8 @@ export class PreviewWorkbenchController {
     patch: { style?: string; sprite?: string },
   ): void {
     if (!sel) return;
-    // When Lua runtime is active, patch the live DOM element in place so runtime state is preserved.
-    if (this.luaLive && patch.style && sel.line > 0) {
+    // Patch style swaps directly on the live DOM element to avoid cloning/rebuilding the preview on every hover.
+    if (patch.style && !patch.sprite && sel.line > 0) {
       const liveEl = this.previewStage.querySelector<HTMLElement>(`[data-fui-line="${sel.line}"]`);
       if (liveEl) {
         this.transientDomRestore?.();
@@ -350,7 +411,7 @@ export class PreviewWorkbenchController {
       if (fnLabel) fnLabel.hidden = !isControl;
     }
     if (this.luaGenSep) this.luaGenSep.hidden = !isControl;
-    const after = isControl ? this.latestControlLua : this.latestDataLua;
+    const after = isControl ? this.getControlLua() : this.getDataLua();
 
     if (this.luaViewMode === 'code') {
       this.luaOutputEl.classList.remove('is-diff');
@@ -374,12 +435,39 @@ export class PreviewWorkbenchController {
       return;
     }
 
-    const cpDoc = parseBlueprintAuto(this.checkpoint.source, this.checkpoint.format);
-    const fnName = this.luaFnInput.value.trim() || 'build';
-    const before =
-      this.rightTab === 'control'
-        ? emitControlLua(cpDoc, { fnName, format: this.luaEmitFormat })
-        : emitDataLua(cpDoc);
+    if (
+      !this.cachedCheckpointDoc ||
+      this.cachedCheckpointDoc.source !== this.checkpoint.source ||
+      this.cachedCheckpointDoc.format !== this.checkpoint.format
+    ) {
+      this.cachedCheckpointDoc = {
+        source: this.checkpoint.source,
+        format: this.checkpoint.format,
+        doc: parseBlueprintAuto(this.checkpoint.source, this.checkpoint.format),
+      };
+      this.cachedCheckpointLua = null;
+    }
+    const cpDoc = this.cachedCheckpointDoc.doc;
+    const fnName = this.getLuaFnName();
+    const tabKind: 'control' | 'data' = isControl ? 'control' : 'data';
+    if (
+      !this.cachedCheckpointLua ||
+      this.cachedCheckpointLua.doc !== cpDoc ||
+      this.cachedCheckpointLua.tab !== tabKind ||
+      this.cachedCheckpointLua.fnName !== fnName ||
+      this.cachedCheckpointLua.format !== this.luaEmitFormat
+    ) {
+      this.cachedCheckpointLua = {
+        doc: cpDoc,
+        tab: tabKind,
+        fnName,
+        format: this.luaEmitFormat,
+        code: isControl
+          ? emitControlLua(cpDoc, { fnName, format: this.luaEmitFormat })
+          : emitDataLua(cpDoc),
+      };
+    }
+    const before = this.cachedCheckpointLua.code;
     const { html, added, removed } = renderDiffHtml(before, after);
     this.luaOutputEl.innerHTML = html;
     this.luaDiffSummary.hidden = false;
@@ -554,12 +642,17 @@ export class PreviewWorkbenchController {
       }),
     );
     if (seq === this.previewRenderSeq) {
-      this.previewIconCssEl.textContent = rules.join('\n');
+      const nextCss = rules.join('\n');
+      if (nextCss !== this.lastIconCss) {
+        this.lastIconCss = nextCss;
+        this.previewIconCssEl.textContent = nextCss;
+      }
     }
   }
 
   private renderPreviewFromDoc(doc: BlueprintDocument, emitPaths: boolean, preserveState = true): void {
     const seq = ++this.previewRenderSeq;
+    this.lastHoveredEl = null;
     if (preserveState) {
       this.previewState.capture(this.previewStage);
     }
@@ -572,7 +665,10 @@ export class PreviewWorkbenchController {
     const selEnd = activeEl instanceof HTMLInputElement ? activeEl.selectionEnd : null;
 
     const { html, customCss } = renderPreviewHtml(doc, this.manifest, { emitPaths });
-    this.customCssEl.textContent = customCss;
+    if (customCss !== this.lastCustomCss) {
+      this.lastCustomCss = customCss;
+      this.customCssEl.textContent = customCss;
+    }
     this.previewStage.innerHTML = html;
     if (preserveState) {
       this.previewState.restore(this.previewStage);
@@ -599,9 +695,9 @@ export class PreviewWorkbenchController {
   private async syncLuaSandbox(): Promise<void> {
     const loadSeq = ++this.luaLoadSeq;
     this.setLuaStatus('loading', 'Running...');
-    const fnName = this.luaFnInput.value.trim() || 'build';
+    const fnName = this.getLuaFnName();
     const res = await this.luaSandbox.load({
-      controlLua: this.latestControlLua,
+      controlLua: this.getControlLua(),
       fnName,
       styles: this.latestDoc.styles,
       controllerLua: this.testLuaSource,
@@ -646,7 +742,7 @@ export class PreviewWorkbenchController {
     });
 
     this.btnCopyLua.addEventListener('click', () => {
-      const raw = this.rightTab === 'control' ? this.latestControlLua : this.latestDataLua;
+      const raw = this.rightTab === 'control' ? this.getControlLua() : this.getDataLua();
       void this.bridge.copyText(raw, `${this.rightTab}.lua`);
     });
 
@@ -700,22 +796,24 @@ export class PreviewWorkbenchController {
       this.previewInspectMode = !this.previewInspectMode;
       this.btnPreviewInspect.classList.toggle('btn-active', this.previewInspectMode);
       this.previewStage.classList.toggle('is-inspect-hover', this.previewInspectMode);
-      if (!this.previewInspectMode) {
-        this.previewStage.querySelectorAll('.is-preview-hovered').forEach((n) => n.classList.remove('is-preview-hovered'));
+      if (!this.previewInspectMode && this.lastHoveredEl) {
+        this.lastHoveredEl.classList.remove('is-preview-hovered');
+        this.lastHoveredEl = null;
       }
     });
 
     this.previewStage.addEventListener('mousemove', (e) => {
       if (!this.previewInspectMode) return;
       const hit = (e.target as HTMLElement).closest<HTMLElement>('[data-fui-line]');
-      this.previewStage.querySelectorAll('.is-preview-hovered').forEach((n) => {
-        if (n !== hit) n.classList.remove('is-preview-hovered');
-      });
-      if (hit) hit.classList.add('is-preview-hovered');
+      if (hit === this.lastHoveredEl) return;
+      this.lastHoveredEl?.classList.remove('is-preview-hovered');
+      this.lastHoveredEl = hit;
+      hit?.classList.add('is-preview-hovered');
     });
 
     this.previewStage.addEventListener('mouseleave', () => {
-      this.previewStage.querySelectorAll('.is-preview-hovered').forEach((n) => n.classList.remove('is-preview-hovered'));
+      this.lastHoveredEl?.classList.remove('is-preview-hovered');
+      this.lastHoveredEl = null;
     });
 
     this.btnScale.addEventListener('click', () => {
@@ -876,6 +974,7 @@ export class PreviewWorkbenchController {
       sliderPath: string | null;
       pointerId: number;
       updateAtClientX: (clientX: number) => void;
+      flushLua: () => void;
     };
     type ActiveWindowDrag = {
       handle: HTMLElement;
@@ -910,11 +1009,25 @@ export class PreviewWorkbenchController {
       const grabbedThumb = Boolean(target.closest('[data-fui-slider-thumb]'));
       const grabOffset = grabbedThumb ? e.clientX - (thumbRect.left + thumbRect.width / 2) : 0;
       let lastVal = Number(input?.value ?? min);
+      let pendingLuaVal: number | null = null;
+      let sliderLuaRafId = 0;
 
       const resolveSliderEl = () =>
         (sliderPath
           ? this.previewStage.querySelector<HTMLElement>(`[data-fui-path="${CSS.escape(sliderPath)}"]`)
           : null) ?? slider;
+
+      const flushLua = () => {
+        if (sliderLuaRafId) {
+          cancelAnimationFrame(sliderLuaRafId);
+          sliderLuaRafId = 0;
+        }
+        if (pendingLuaVal === null || !this.luaLive || !sliderPath) return;
+        const nextVal = pendingLuaVal;
+        pendingLuaVal = null;
+        this.dispatchLuaGuiEvent('on_gui_value_changed', sliderPath, { value: nextVal });
+        resolveSliderEl().classList.add('clicked');
+      };
 
       const updateAtClientX = (clientX: number) => {
         const curSlider = resolveSliderEl();
@@ -937,8 +1050,13 @@ export class PreviewWorkbenchController {
 
         if (this.luaLive && sliderPath && val !== lastVal) {
           lastVal = val;
-          this.dispatchLuaGuiEvent('on_gui_value_changed', sliderPath, { value: val });
-          resolveSliderEl().classList.add('clicked');
+          pendingLuaVal = val;
+          if (!sliderLuaRafId) {
+            sliderLuaRafId = requestAnimationFrame(() => {
+              sliderLuaRafId = 0;
+              flushLua();
+            });
+          }
         } else {
           lastVal = val;
         }
@@ -954,7 +1072,7 @@ export class PreviewWorkbenchController {
       }
       slider.classList.add('clicked');
       document.body.classList.add('fui-dragging');
-      activeSliderDrag = { slider, sliderPath, pointerId: e.pointerId, updateAtClientX };
+      activeSliderDrag = { slider, sliderPath, pointerId: e.pointerId, updateAtClientX, flushLua };
       if (!grabbedThumb) updateAtClientX(e.clientX);
     };
 
@@ -992,25 +1110,31 @@ export class PreviewWorkbenchController {
       }
     });
 
-    window.addEventListener('pointermove', (e) => {
-      if (activeSliderDrag && e.pointerId === activeSliderDrag.pointerId) {
-        activeSliderDrag.updateAtClientX(e.clientX);
-        return;
-      }
-      if (activeWindowDrag && e.pointerId === activeWindowDrag.pointerId) {
-        const scale = this.currentScale || 1;
-        const dx = (e.clientX - activeWindowDrag.startX) / scale;
-        const dy = (e.clientY - activeWindowDrag.startY) / scale;
-        this.windowDragOffset = {
-          x: Math.round(activeWindowDrag.originX + dx),
-          y: Math.round(activeWindowDrag.originY + dy),
-        };
-        activeWindowDrag.win.style.translate = `${this.windowDragOffset.x}px ${this.windowDragOffset.y}px`;
-      }
-    });
+    const sig = { signal: this.listenerAbort.signal };
+    window.addEventListener(
+      'pointermove',
+      (e) => {
+        if (activeSliderDrag && e.pointerId === activeSliderDrag.pointerId) {
+          activeSliderDrag.updateAtClientX(e.clientX);
+          return;
+        }
+        if (activeWindowDrag && e.pointerId === activeWindowDrag.pointerId) {
+          const scale = this.currentScale || 1;
+          const dx = (e.clientX - activeWindowDrag.startX) / scale;
+          const dy = (e.clientY - activeWindowDrag.startY) / scale;
+          this.windowDragOffset = {
+            x: Math.round(activeWindowDrag.originX + dx),
+            y: Math.round(activeWindowDrag.originY + dy),
+          };
+          activeWindowDrag.win.style.translate = `${this.windowDragOffset.x}px ${this.windowDragOffset.y}px`;
+        }
+      },
+      sig,
+    );
 
     const endDrag = (e: PointerEvent) => {
       if (activeSliderDrag && e.pointerId === activeSliderDrag.pointerId) {
+        activeSliderDrag.flushLua();
         const curSlider = activeSliderDrag.sliderPath
           ? this.previewStage.querySelector<HTMLElement>(`[data-fui-path="${CSS.escape(activeSliderDrag.sliderPath)}"]`)
           : activeSliderDrag.slider;
@@ -1038,8 +1162,8 @@ export class PreviewWorkbenchController {
         document.body.classList.remove('fui-dragging');
       }
     };
-    window.addEventListener('pointerup', endDrag);
-    window.addEventListener('pointercancel', endDrag);
+    window.addEventListener('pointerup', endDrag, sig);
+    window.addEventListener('pointercancel', endDrag, sig);
 
     this.previewStage.addEventListener('dblclick', (e) => {
       if (!(e.target as HTMLElement).closest('[data-fui-drag-handle]')) return;
@@ -1069,11 +1193,15 @@ export class PreviewWorkbenchController {
       }
     });
 
-    document.addEventListener('click', (e) => {
-      const target = e.target as HTMLElement;
-      if (!target.closest('[data-fui-dropdown]')) {
-        closeAllDropdowns();
-      }
-    });
+    document.addEventListener(
+      'click',
+      (e) => {
+        const target = e.target as HTMLElement;
+        if (!target.closest('[data-fui-dropdown]')) {
+          closeAllDropdowns();
+        }
+      },
+      sig,
+    );
   }
 }

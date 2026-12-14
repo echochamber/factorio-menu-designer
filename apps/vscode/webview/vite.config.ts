@@ -15,10 +15,9 @@ export default defineConfig({
     rollupOptions: {
       input: resolve(here, 'src/main.ts'),
       output: {
-        format: 'iife',
-        name: 'FactorioMenuDesignerWebview',
-        inlineDynamicImports: true,
+        format: 'es',
         entryFileNames: 'webview.js',
+        chunkFileNames: 'chunks/[name]-[hash].js',
         assetFileNames: (assetInfo) => {
           const isCss = assetInfo.name?.endsWith('.css') || assetInfo.names?.some((n) => n.endsWith('.css'));
           return isCss ? 'webview.css' : '[name][extname]';

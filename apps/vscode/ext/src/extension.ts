@@ -26,15 +26,15 @@ import {
   previewLuaPathForBlueprint,
 } from './blueprint-files.js';
 import { CompanionPanelManager } from './companion-panel.js';
-import { readGitHeadFile, type GitHeadBaselineResult } from './git-baseline.js';
+import { readGitHeadFile, readGitHeadFileAsync, type GitHeadBaselineResult } from './git-baseline.js';
 import {
   loadKitManifestOrWireframe,
-  resolveKitDir,
+  resolveKitWithManifest,
   runKitCliProcess,
   validateKitDir,
 } from './kit-manager.js';
 import { computeFormatConversion, computeTargetHighlightSpan } from './language-logic.js';
-import { registerLanguageProviders } from './providers.js';
+import { isBlueprintDocument, registerLanguageProviders } from './providers.js';
 import {
   buildGeneratedLuaUri,
   FUI_GENERATED_SCHEME,
@@ -50,9 +50,22 @@ export function activate(context: vscode.ExtensionContext): { getKitLabel: () =>
 
   let activeBlueprintUri: vscode.Uri | null = null;
   let kitState = loadKitManifestOrWireframe(null);
+  let kitLoaded = false;
   const gitBaselineCache = new Map<string, GitHeadBaselineResult>();
+  const gitBaselineInflight = new Map<string, Promise<GitHeadBaselineResult>>();
 
-  const getGitHeadBaseline = (doc: vscode.TextDocument, forceRefresh = false): GitHeadBaselineResult => {
+  let lastSentConfigFormat: 'vanilla' | 'flib' | null = null;
+  let lastSentTestLuaUri: string | null = null;
+  let lastSentTestLuaCode: string | null = null;
+  let lastSentCheckpointKey: string | null = null;
+  const resetPanelSyncCache = () => {
+    lastSentConfigFormat = null;
+    lastSentTestLuaUri = null;
+    lastSentTestLuaCode = null;
+    lastSentCheckpointKey = null;
+  };
+
+  const getGitHeadBaselineSync = (doc: vscode.TextDocument, forceRefresh = false): GitHeadBaselineResult => {
     if (doc.uri.scheme !== 'file') {
       return {
         ok: false,
@@ -70,6 +83,35 @@ export function activate(context: vscode.ExtensionContext): { getKitLabel: () =>
     return result;
   };
 
+  const getGitHeadBaselineAsync = (doc: vscode.TextDocument, forceRefresh = false): Promise<GitHeadBaselineResult> => {
+    if (doc.uri.scheme !== 'file') {
+      return Promise.resolve({
+        ok: false,
+        reason: 'not-git',
+        message: 'Save this file inside a Git repository to diff generated Lua against HEAD.',
+      });
+    }
+    const key = doc.uri.fsPath;
+    if (!forceRefresh) {
+      const cached = gitBaselineCache.get(key);
+      if (cached) return Promise.resolve(cached);
+      const inflight = gitBaselineInflight.get(key);
+      if (inflight) return inflight;
+    }
+    const promise = readGitHeadFileAsync(key)
+      .then((res) => {
+        gitBaselineCache.set(key, res);
+        return res;
+      })
+      .finally(() => {
+        if (gitBaselineInflight.get(key) === promise) {
+          gitBaselineInflight.delete(key);
+        }
+      });
+    gitBaselineInflight.set(key, promise);
+    return promise;
+  };
+
   const findOpenDoc = (uri: vscode.Uri): vscode.TextDocument | null =>
     vscode.workspace.textDocuments.find((d) => d.uri.toString() === uri.toString()) ?? null;
 
@@ -83,18 +125,18 @@ export function activate(context: vscode.ExtensionContext): { getKitLabel: () =>
 
   const resolveActiveBlueprintDoc = (): { doc: vscode.TextDocument; editor: vscode.TextEditor | null } | null => {
     const curEditor = vscode.window.activeTextEditor;
-    if (curEditor && isBlueprintText(curEditor.document.fileName, curEditor.document.getText())) {
+    if (curEditor && isBlueprintDocument(curEditor.document)) {
       activeBlueprintUri = curEditor.document.uri;
       return { doc: curEditor.document, editor: curEditor };
     }
     if (activeBlueprintUri) {
       const openDoc = findOpenDoc(activeBlueprintUri);
-      if (openDoc && isBlueprintText(openDoc.fileName, openDoc.getText())) {
+      if (openDoc && isBlueprintDocument(openDoc)) {
         return { doc: openDoc, editor: findEditorForUri(activeBlueprintUri) };
       }
     }
     for (const ed of vscode.window.visibleTextEditors) {
-      if (isBlueprintText(ed.document.fileName, ed.document.getText())) {
+      if (isBlueprintDocument(ed.document)) {
         activeBlueprintUri = ed.document.uri;
         return { doc: ed.document, editor: ed };
       }
@@ -131,7 +173,7 @@ export function activate(context: vscode.ExtensionContext): { getKitLabel: () =>
     const fn = fnName || 'build';
     if (!doc) return '-- Open the source menu file to view generated Lua.\n';
     if (kind === 'head-control' || kind === 'head-data') {
-      const head = getGitHeadBaseline(doc, true);
+      const head = getGitHeadBaselineSync(doc, false);
       if (!head.ok) return `-- ${head.message}\n`;
       const headParsed = parseBlueprintAuto(head.source, blueprintFormatForFile(doc.fileName, head.source));
       return kind === 'head-control'
@@ -219,15 +261,19 @@ export function activate(context: vscode.ExtensionContext): { getKitLabel: () =>
   context.subscriptions.push({ dispose: () => activeFlashCleanup?.() });
 
   const postKitLoaded = (mgr: CompanionPanelManager, includeWasm: boolean) => {
+    ensureKitLoaded();
     mgr.setKitDir(kitState.resolvedDir);
     if (!mgr.isOpen()) return;
+    const baseUri = mgr.getKitBaseUri();
     mgr.post({
       type: 'kit/loaded',
-      baseUri: mgr.getKitBaseUri(),
+      baseUri,
       label: kitState.label,
       wasmUri: includeWasm ? (mgr.getWasmUri() ?? undefined) : undefined,
-      inlineCss: kitState.kitCss,
-      inlineManifest: kitState.isWireframe ? undefined : kitState.manifest,
+      // When baseUri is present, UriBaseAssetProvider fetches kit.css and pack.json directly
+      // via vscode-webview-resource without duplicating multi-MB payloads over IPC.
+      inlineCss: baseUri ? undefined : kitState.kitCss,
+      inlineManifest: baseUri || kitState.isWireframe ? undefined : kitState.manifest,
     });
   };
 
@@ -236,33 +282,66 @@ export function activate(context: vscode.ExtensionContext): { getKitLabel: () =>
     postKitLoaded(pickerPanelManager, false);
   };
 
-  const syncPanelDoc = () => {
-    const target = resolveActiveBlueprintDoc();
-    if (!target || !panelManager.isOpen()) return;
-    const text = target.doc.getText();
-    const format = blueprintFormatForFile(target.doc.fileName, text);
-    const cursorOffset = target.editor ? target.doc.offsetAt(target.editor.selection.active) : 0;
-    const ctx = inspectCursorContext(text, cursorOffset, format);
-    panelManager.post({
-      type: 'config/sync',
-      luaEmitFormat: configEmitFormat(),
-    });
-    panelManager.post({
-      type: 'test-lua/sync',
-      code: loadSiblingTestLua(target.doc),
-    });
-    const head = getGitHeadBaseline(target.doc);
+  const postCheckpointForDoc = (doc: vscode.TextDocument, format: BlueprintFormat, head: GitHeadBaselineResult) => {
+    const uriStr = doc.uri.toString();
+    const cpKey = `${uriStr}|${head.ok ? `ok:${head.commitShort}:${head.source.length}` : `err:${head.reason}:${head.message}`}`;
+    if (cpKey === lastSentCheckpointKey) return;
+    lastSentCheckpointKey = cpKey;
     panelManager.post({
       type: 'checkpoint/sync',
       source: head.ok ? head.source : null,
-      format: head.ok ? blueprintFormatForFile(target.doc.fileName, head.source) : format,
+      format: head.ok ? blueprintFormatForFile(doc.fileName, head.source) : format,
       baselineMode: 'git',
       baselineLabel: head.ok ? 'HEAD' : undefined,
       emptyMessage: head.ok ? undefined : head.message,
     });
+  };
+
+  const syncPanelDoc = (opts: { includeSidecars?: boolean } = {}) => {
+    const includeSidecars = opts.includeSidecars ?? true;
+    const target = resolveActiveBlueprintDoc();
+    if (!target || !panelManager.isOpen()) return;
+    const uriStr = target.doc.uri.toString();
+    const text = target.doc.getText();
+    const format = blueprintFormatForFile(target.doc.fileName, text);
+    const cursorOffset = target.editor ? target.doc.offsetAt(target.editor.selection.active) : 0;
+    const ctx = inspectCursorContext(text, cursorOffset, format);
+
+    const emitFmt = configEmitFormat();
+    if (emitFmt !== lastSentConfigFormat) {
+      lastSentConfigFormat = emitFmt;
+      panelManager.post({
+        type: 'config/sync',
+        luaEmitFormat: emitFmt,
+      });
+    }
+
+    if (includeSidecars || lastSentTestLuaUri !== uriStr) {
+      const testLuaCode = loadSiblingTestLua(target.doc);
+      if (lastSentTestLuaUri !== uriStr || testLuaCode !== lastSentTestLuaCode) {
+        lastSentTestLuaUri = uriStr;
+        lastSentTestLuaCode = testLuaCode;
+        panelManager.post({
+          type: 'test-lua/sync',
+          code: testLuaCode,
+        });
+      }
+
+      const cachedHead = target.doc.uri.scheme === 'file' ? gitBaselineCache.get(target.doc.uri.fsPath) : undefined;
+      if (cachedHead) {
+        postCheckpointForDoc(target.doc, format, cachedHead);
+      } else {
+        const docRef = target.doc;
+        void getGitHeadBaselineAsync(docRef).then((head) => {
+          if (!panelManager.isOpen() || activeBlueprintUri?.toString() !== uriStr) return;
+          postCheckpointForDoc(docRef, format, head);
+        });
+      }
+    }
+
     panelManager.post({
       type: 'doc/sync',
-      uri: target.doc.uri.toString(),
+      uri: uriStr,
       label: target.doc.fileName.split(/[\\/]/).pop() ?? target.doc.fileName,
       source: text,
       format,
@@ -324,7 +403,7 @@ export function activate(context: vscode.ExtensionContext): { getKitLabel: () =>
     const target = resolveActiveBlueprintDoc();
     if (!target) return;
     const currentUri = buildGeneratedLuaUri(kind, target.doc.uri, opts);
-    const head = getGitHeadBaseline(target.doc, true);
+    const head = await getGitHeadBaselineAsync(target.doc, true);
     if (head.ok) {
       const headUri = buildGeneratedLuaUri(
         kind === 'control' ? 'head-control' : 'head-data',
@@ -366,8 +445,12 @@ export function activate(context: vscode.ExtensionContext): { getKitLabel: () =>
 
   panelManager = new CompanionPanelManager(context.extensionUri, context.globalStorageUri, {
     onReady: () => {
+      resetPanelSyncCache();
       syncPanelKit();
-      syncPanelDoc();
+      syncPanelDoc({ includeSidecars: true });
+    },
+    onDidDispose: () => {
+      resetPanelSyncCache();
     },
     onMessage: (msg) => {
       if (msg.type === 'editor/applyEdit') {
@@ -454,31 +537,43 @@ export function activate(context: vscode.ExtensionContext): { getKitLabel: () =>
   context.subscriptions.push(panelManager, pickerPanelManager);
 
   const providers = registerLanguageProviders(context, {
-    getManifest: () => kitState.manifest,
+    getManifest: () => {
+      ensureKitLoaded();
+      return kitState.manifest;
+    },
     getKitLabel: () => kitState.label,
   });
 
   const reloadKitFromConfig = () => {
+    kitLoaded = true;
     const cfg = vscode.workspace.getConfiguration('factorioMenuDesigner');
     const configuredPath = cfg.get<string>('kitPath', '');
     const workspaceRoots = (vscode.workspace.workspaceFolders ?? []).map((f) => f.uri.fsPath);
-    const resolvedDir = resolveKitDir({
+    const resolved = resolveKitWithManifest({
       configuredPath,
       workspaceRoots,
       globalStorageDir: context.globalStorageUri.fsPath,
     });
-    kitState = loadKitManifestOrWireframe(resolvedDir);
+    kitState = loadKitManifestOrWireframe(resolved?.dir ?? null, resolved?.manifest);
     updateEditorUiState();
     providers.refreshAllOpenDiagnostics();
     providers.refreshCodeLenses();
     syncPanelKit();
   };
 
+  const ensureKitLoaded = () => {
+    if (!kitLoaded) reloadKitFromConfig();
+  };
+
   const updateEditorUiState = () => {
     const cur = vscode.window.activeTextEditor;
-    const isBp = Boolean(cur && isBlueprintText(cur.document.fileName, cur.document.getText()));
+    const isBp = Boolean(cur && isBlueprintDocument(cur.document));
     if (isBp && cur) {
       activeBlueprintUri = cur.document.uri;
+      if (!kitLoaded) {
+        reloadKitFromConfig();
+        return;
+      }
     }
     void vscode.commands.executeCommand('setContext', 'factorioMenuDesigner.isBlueprintEditor', isBp);
 
@@ -619,6 +714,7 @@ export function activate(context: vscode.ExtensionContext): { getKitLabel: () =>
       syncPanelDoc();
     }
 
+    ensureKitLoaded();
     pickerPanelManager.setKitDir(kitState.resolvedDir);
     pickerPanelManager.show(false, pickerOriginColumn);
     pickerPanelManager.setTitle(pickerTitle);
@@ -636,6 +732,7 @@ export function activate(context: vscode.ExtensionContext): { getKitLabel: () =>
 
   context.subscriptions.push(
     vscode.commands.registerCommand('factorioMenuDesigner.openPreview', () => {
+      ensureKitLoaded();
       panelManager.show(true);
       syncPanelDoc();
       updateEditorUiState();
@@ -820,38 +917,57 @@ export function activate(context: vscode.ExtensionContext): { getKitLabel: () =>
     }),
   );
 
+  let selectionSyncTimer: ReturnType<typeof setTimeout> | undefined;
+  let docChangeTimer: ReturnType<typeof setTimeout> | undefined;
+  let gitRefreshTimer: ReturnType<typeof setTimeout> | undefined;
+  context.subscriptions.push({
+    dispose: () => {
+      clearTimeout(selectionSyncTimer);
+      clearTimeout(docChangeTimer);
+      clearTimeout(gitRefreshTimer);
+    },
+  });
+
   context.subscriptions.push(
     vscode.window.onDidChangeActiveTextEditor(() => {
       updateEditorUiState();
-      syncPanelDoc();
+      syncPanelDoc({ includeSidecars: true });
     }),
     vscode.window.onDidChangeTextEditorSelection((ev) => {
-      if (isBlueprintText(ev.textEditor.document.fileName, ev.textEditor.document.getText())) {
-        syncPanelDoc();
-      }
+      if (!panelManager.isOpen() || !isBlueprintDocument(ev.textEditor.document)) return;
+      clearTimeout(selectionSyncTimer);
+      selectionSyncTimer = setTimeout(() => {
+        syncPanelDoc({ includeSidecars: false });
+      }, 50);
     }),
     vscode.workspace.onDidOpenTextDocument((doc) => {
       providers.refreshDiagnostics(doc);
       updateEditorUiState();
-      syncPanelDoc();
+      syncPanelDoc({ includeSidecars: true });
     }),
     vscode.workspace.onDidSaveTextDocument((doc) => {
       if (doc.uri.scheme === 'file') {
         gitBaselineCache.delete(doc.uri.fsPath);
+        lastSentCheckpointKey = null;
         virtualLuaProvider.notifyChangedForSource(doc.uri.toString());
-        syncPanelDoc();
+        syncPanelDoc({ includeSidecars: true });
       }
     }),
     vscode.workspace.onDidChangeTextDocument((ev) => {
       const doc = ev.document;
-      if (isBlueprintText(doc.fileName, doc.getText())) {
-        providers.refreshDiagnostics(doc);
-        virtualLuaProvider.notifyChangedForSource(doc.uri.toString());
-        syncPanelDoc();
+      if (isBlueprintDocument(doc)) {
+        clearTimeout(docChangeTimer);
+        docChangeTimer = setTimeout(() => {
+          providers.refreshDiagnostics(doc);
+          virtualLuaProvider.notifyChangedForSource(doc.uri.toString());
+          syncPanelDoc({ includeSidecars: false });
+        }, 120);
       } else if (doc.uri.scheme === 'file' && isPreviewLuaFileName(doc.uri.fsPath)) {
         const bpPath = findBlueprintForPreviewLua(doc.uri.fsPath, existsSync);
         if (bpPath && activeBlueprintUri?.fsPath === bpPath) {
-          panelManager.post({ type: 'test-lua/sync', code: doc.getText() });
+          const code = doc.getText();
+          lastSentTestLuaCode = code;
+          panelManager.post({ type: 'test-lua/sync', code });
         }
       }
     }),
@@ -865,7 +981,7 @@ export function activate(context: vscode.ExtensionContext): { getKitLabel: () =>
       if (ev.affectsConfiguration('factorioMenuDesigner')) {
         reloadKitFromConfig();
         virtualLuaProvider.notifyAllChanged();
-        syncPanelDoc();
+        syncPanelDoc({ includeSidecars: true });
       }
     }),
   );
@@ -875,24 +991,37 @@ export function activate(context: vscode.ExtensionContext): { getKitLabel: () =>
     const bpPath = findBlueprintForPreviewLua(uri.fsPath, existsSync);
     if (bpPath && activeBlueprintUri?.fsPath === bpPath) {
       const target = resolveActiveBlueprintDoc();
-      if (target) panelManager.post({ type: 'test-lua/sync', code: loadSiblingTestLua(target.doc) });
+      if (target) {
+        const code = loadSiblingTestLua(target.doc);
+        lastSentTestLuaUri = target.doc.uri.toString();
+        lastSentTestLuaCode = code;
+        panelManager.post({ type: 'test-lua/sync', code });
+      }
     }
   };
   previewWatcher.onDidChange(syncSiblingPreviewFile);
   previewWatcher.onDidCreate(syncSiblingPreviewFile);
   context.subscriptions.push(previewWatcher);
 
-  const gitWatcher = vscode.workspace.createFileSystemWatcher('**/.git/{HEAD,index,refs/**}');
+  const gitWatcher = vscode.workspace.createFileSystemWatcher('**/.git/HEAD');
   const refreshGitHeadBaselines = () => {
-    gitBaselineCache.clear();
-    virtualLuaProvider.notifyAllChanged();
-    syncPanelDoc();
+    clearTimeout(gitRefreshTimer);
+    gitRefreshTimer = setTimeout(() => {
+      gitBaselineCache.clear();
+      lastSentCheckpointKey = null;
+      virtualLuaProvider.notifyAllChanged();
+      syncPanelDoc({ includeSidecars: true });
+    }, 300);
   };
   gitWatcher.onDidChange(refreshGitHeadBaselines);
   gitWatcher.onDidCreate(refreshGitHeadBaselines);
   context.subscriptions.push(gitWatcher);
 
-  reloadKitFromConfig();
+  if (vscode.workspace.textDocuments.some(isBlueprintDocument)) {
+    reloadKitFromConfig();
+  } else {
+    updateEditorUiState();
+  }
   return {
     getKitLabel: () => kitState.label,
   };

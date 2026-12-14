@@ -5,7 +5,7 @@ import {
   type ElementNode,
   type ElementType,
 } from '@echochamber/factorio-menu-designer';
-import { LuaFactory, type LuaEngine } from 'wasmoon';
+import type { LuaEngine, LuaFactory } from 'wasmoon';
 
 const VALID_ELEMENT_TYPES: ReadonlySet<string> = new Set(ELEMENT_TYPES);
 const MAX_LIVE_NODES = 2000;
@@ -70,7 +70,7 @@ interface SandboxLuaEntrypoints {
   count_handlers: () => number;
 }
 
-let cachedFactory: LuaFactory | null = null;
+let cachedFactoryPromise: Promise<LuaFactory> | null = null;
 let configuredWasmUrl: string | undefined;
 
 /**
@@ -80,14 +80,20 @@ let configuredWasmUrl: string | undefined;
 export function setLuaWasmUrl(url: string | undefined): void {
   if (configuredWasmUrl === url) return;
   configuredWasmUrl = url;
-  cachedFactory = null;
+  cachedFactoryPromise = null;
 }
 
-function getLuaFactory(): LuaFactory {
-  if (!cachedFactory) {
-    cachedFactory = configuredWasmUrl ? new LuaFactory(configuredWasmUrl) : new LuaFactory();
+function getLuaFactory(): Promise<LuaFactory> {
+  if (!cachedFactoryPromise) {
+    const wasmUrl = configuredWasmUrl;
+    cachedFactoryPromise = import('wasmoon')
+      .then(({ LuaFactory: Ctor }) => (wasmUrl ? new Ctor(wasmUrl) : new Ctor()))
+      .catch((err) => {
+        cachedFactoryPromise = null;
+        throw err;
+      });
   }
-  return cachedFactory;
+  return cachedFactoryPromise;
 }
 
 function clampString(s: string): string {
@@ -182,7 +188,7 @@ load = function(chunk, chunkname, _mode, env)
 end
 
 local _handlers = {}
-local _cache = {}
+local _cache = setmetatable({}, { __mode = "v" })
 local _instr_limit = 500000
 
 local function _with_guard(fn)
@@ -492,6 +498,7 @@ return {
 export class FactorioLuaSandbox {
   private engine: LuaEngine | null = null;
   private entrypoints: SandboxLuaEntrypoints | null = null;
+  private engineSeq = 0;
   private nodes = new Map<number, RuntimeNode>();
   private root: RuntimeNode;
   private nextId = 1;
@@ -535,6 +542,9 @@ export class FactorioLuaSandbox {
     if (rt.valid) {
       rt.valid = false;
       this.liveNodeCount = Math.max(0, this.liveNodeCount - 1);
+    }
+    if (rt.id !== 0) {
+      this.nodes.delete(rt.id);
     }
     for (const c of rt.children) this.markSubtreeInvalid(c);
     rt.children = [];
@@ -863,11 +873,18 @@ export class FactorioLuaSandbox {
     if (this.logs.length > 200) this.logs.shift();
   }
 
-  private async createFreshEngine(): Promise<SandboxLuaEntrypoints> {
+  private async createFreshEngine(): Promise<SandboxLuaEntrypoints | null> {
+    const seq = ++this.engineSeq;
     this.engine?.global.close();
+    this.engine = null;
     this.entrypoints = null;
-    const factory = getLuaFactory();
+    const factory = await getLuaFactory();
+    if (seq !== this.engineSeq) return null;
     const engine = await factory.createEngine();
+    if (seq !== this.engineSeq) {
+      engine.global.close();
+      return null;
+    }
     engine.global.set('__fui_add', (parentId: number, spec: unknown) => this.addChild(parentId, spec));
     engine.global.set('__fui_add_tab', (paneId: number, tabId: number, contentId: number) =>
       this.addTab(paneId, tabId, contentId),
@@ -885,6 +902,10 @@ export class FactorioLuaSandbox {
       this.pushLog(safeLevel, String(msg));
     });
     const entrypoints = (await engine.doString(LUA_BOOTSTRAP)) as SandboxLuaEntrypoints;
+    if (seq !== this.engineSeq) {
+      engine.global.close();
+      return null;
+    }
     this.engine = engine;
     this.entrypoints = entrypoints;
     return entrypoints;
@@ -907,6 +928,9 @@ export class FactorioLuaSandbox {
 
     try {
       const ep = await this.createFreshEngine();
+      if (!ep) {
+        return { ok: false, error: 'Superseded by a newer Lua reload', handlerCount: 0, logs: [...this.logs] };
+      }
       const safeFn = /^[a-zA-Z_][a-zA-Z0-9_]*$/.test(opts.fnName) ? opts.fnName : 'build';
       ep.load_ui(opts.controlLua, safeFn);
 
@@ -1019,6 +1043,7 @@ export class FactorioLuaSandbox {
   }
 
   dispose() {
+    this.engineSeq++;
     this.engine?.global.close();
     this.engine = null;
     this.entrypoints = null;
