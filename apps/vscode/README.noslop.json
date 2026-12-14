@@ -1,0 +1,225 @@
+{
+  "type": "readme",
+  "name": "Factorio Menu Designer",
+  "what": "Design Factorio 2.0 mod menus in HTML, YAML, or Lua inside VS Code, preview them with local game art, and emit Lua.",
+  "for": "Built for Factorio mod authors editing menus in VS Code, Cursor, Windsurf, Antigravity, or VSCodium.",
+  "elsewhere": [
+    {
+      "if": "You want the standalone Chromium browser workbench or npm packages",
+      "go": "see the [Factorio Menu Designer repository](https://github.com/echochamber/factorio-menu-designer)."
+    },
+    {
+      "if": "You want to inspect GUIs inside a running Factorio game",
+      "go": "browse the [Factorio Mod Portal](https://mods.factorio.com/) for an in-game inspector."
+    }
+  ],
+  "visitors": [
+    {
+      "who": "A Factorio mod author installing the extension in VS Code or Cursor to design mod GUIs",
+      "stays": true
+    },
+    {
+      "who": "A player looking for a Factorio mod that inspects GUIs inside the game",
+      "stays": false
+    },
+    {
+      "who": "A developer looking for the standalone browser workbench instead of the editor extension",
+      "stays": false
+    }
+  ],
+  "questions": [
+    {
+      "q": "How do you open a menu preview and load local Factorio art?",
+      "a": "Open a *.fui.* file (or run New Factorio Menu), press Cmd+Alt+P or Ctrl+Alt+P for Live Preview, and click Extract Kit."
+    },
+    {
+      "q": "What file formats and shortcuts does the extension support?",
+      "a": "HTML (*.fui.html), YAML (*.fui.yaml), and flib_gui Lua (*.fui.lua), with Cmd+Alt+P for preview, Cmd+Alt+S for styles, and Cmd+Alt+I for sprites."
+    },
+    {
+      "q": "Does the extension bundle Factorio game art?",
+      "a": "No. Styles, sprites, and fonts are extracted locally from your Factorio install; wireframe mode works without a local install."
+    }
+  ],
+  "sections": [
+    {
+      "id": "quick-start",
+      "heading": "Quick start",
+      "lead": "Create a menu file, open the companion preview beside your editor, and extract art from your local Factorio install.",
+      "blocks": [
+        {
+          "type": "steps",
+          "items": [
+            {
+              "do": "Create or open a menu file",
+              "detail": "Run New Factorio Menu, open a `*.fui.html`, `*.fui.yaml`, or `*.fui.lua` file, or add `@fui-menu` in the first 5 lines."
+            },
+            {
+              "do": "Open the live preview",
+              "detail": "Click Live Preview in the top CodeLens bar or press `Cmd+Alt+P` (`Ctrl+Alt+P`)."
+            },
+            {
+              "do": "Load local Factorio art",
+              "detail": "Click Extract Kit in the preview header to extract styles, sprites, and fonts from your local Factorio installation."
+            }
+          ]
+        },
+        {
+          "type": "note",
+          "text": "Without a local Factorio installation, the preview and pickers run in built-in wireframe mode."
+        }
+      ]
+    },
+    {
+      "id": "what-you-get",
+      "heading": "What the extension gives you",
+      "lead": "Native editor diagnostics and visual pickers sit beside an interactive Factorio 2.0 preview and Lua generator.",
+      "blocks": [
+        {
+          "type": "list",
+          "items": [
+            {
+              "name": "Live Factorio 2.0 preview",
+              "says": "Renders interactive frames, tabs, dropdowns, sliders, checkboxes, switches, list boxes, and rich-text icons."
+            },
+            {
+              "name": "Visual pickers",
+              "says": "Pick styles with live hover previews, Factorio-categorized sprites, fonts, and RGB colors."
+            },
+            {
+              "name": "Native editor intelligence",
+              "says": "Schema and sprite diagnostics, Factorio 2.0 hover docs, completions, formatting, and HTML, YAML, and Lua conversion."
+            },
+            {
+              "name": "Interactive Lua 5.4 testing",
+              "says": "Pairs a sibling `*.preview.lua` file to run `on_gui_*` handlers against the live preview."
+            },
+            {
+              "name": "Git HEAD Lua diffs",
+              "says": "Diffs generated `control.lua` (vanilla or `flib_gui`) and `data.lua` against your last commit."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "shortcuts",
+      "heading": "Shortcuts",
+      "lead": "Keyboard shortcuts active inside Factorio menu files.",
+      "blocks": [
+        {
+          "type": "table",
+          "columns": [
+            "Action",
+            "Shortcut"
+          ],
+          "rows": [
+            [
+              "Open Live Preview",
+              "`Cmd+Alt+P` (`Ctrl+Alt+P`)"
+            ],
+            [
+              "Pick Style",
+              "`Cmd+Alt+S` (`Ctrl+Alt+S`)"
+            ],
+            [
+              "Pick Sprite",
+              "`Cmd+Alt+I` (`Ctrl+Alt+I`)"
+            ],
+            [
+              "Quick Fixes (pickers, enums, format conversion)",
+              "`Cmd+.` (`Ctrl+.`)"
+            ],
+            [
+              "Format Document",
+              "`Shift+Alt+F`"
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "settings",
+      "heading": "Settings",
+      "lead": "Configure extracted kit paths, default Lua output format, and CodeLens visibility.",
+      "blocks": [
+        {
+          "type": "table",
+          "columns": [
+            "Setting",
+            "Default",
+            "Purpose"
+          ],
+          "rows": [
+            [
+              "`factorioMenuDesigner.kitPath`",
+              "`\"\"`",
+              "Path to an extracted kit folder (`pack.json` and `kit.css`)"
+            ],
+            [
+              "`factorioMenuDesigner.factorioPath`",
+              "`\"\"`",
+              "Optional Factorio binary path for local extraction"
+            ],
+            [
+              "`factorioMenuDesigner.luaEmitFormat`",
+              "`\"vanilla\"`",
+              "Default `control.lua` output (`vanilla` or `flib`)"
+            ],
+            [
+              "`factorioMenuDesigner.codeLens.enabled`",
+              "`true`",
+              "Show the top-of-file CodeLens bar"
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "manual-install",
+      "heading": "Manual install and verification",
+      "lead": "Install a release VSIX directly from GitHub Releases and verify its build provenance.",
+      "blocks": [
+        {
+          "type": "commands",
+          "lines": [
+            {
+              "run": "code --install-extension factorio-menu-designer-*.vsix",
+              "does": "Install a downloaded VSIX from GitHub Releases"
+            },
+            {
+              "run": "gh attestation verify *.vsix -R echochamber/factorio-menu-designer",
+              "does": "Verify SLSA build provenance of the VSIX"
+            }
+          ]
+        },
+        {
+          "type": "links",
+          "items": [
+            {
+              "to": "https://github.com/echochamber/factorio-menu-designer/releases",
+              "title": "GitHub Releases",
+              "for": "Download release VSIX packages and SHA-256 checksums."
+            },
+            {
+              "to": "https://github.com/echochamber/factorio-menu-designer",
+              "title": "Factorio Menu Designer repository",
+              "for": "Source code, standalone Chromium workbench, and npm packages."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "license",
+      "heading": "License and Factorio assets",
+      "lead": "Code uses the MIT License; locally extracted Factorio graphics remain Wube Software property.",
+      "blocks": [
+        {
+          "type": "text",
+          "text": "Code is licensed under the MIT License in [LICENSE](https://github.com/echochamber/factorio-menu-designer/blob/main/LICENSE). No Factorio game art is bundled; locally extracted styles, sprites, and fonts remain Wube Software property under the Factorio Terms of Service. Factorio Menu Designer is unaffiliated with Wube Software."
+        }
+      ]
+    }
+  ]
+}

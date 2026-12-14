@@ -8,4 +8,5 @@ examples/out/
 out/
 *.tsbuildinfo
 *.vsix
+*.state.json
 .DS_Store

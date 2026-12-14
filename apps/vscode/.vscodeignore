@@ -6,4 +6,6 @@ tsconfig*.json
 *.tsbuildinfo
 **/*.test.*
 **/*.map
+*.noslop.json
+*.state.json
 .DS_Store

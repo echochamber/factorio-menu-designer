@@ -48,9 +48,33 @@
   ],
   "sections": [
     {
+      "id": "vscode-extension",
+      "heading": "VS Code extension setup",
+      "lead": "Edit menu files natively in VS Code, Cursor, Windsurf, Antigravity, or VSCodium with live preview and pickers.",
+      "blocks": [
+        {
+          "type": "steps",
+          "items": [
+            {
+              "do": "Install the extension",
+              "detail": "Search Factorio Menu Designer (`echochamber.factorio-menu-designer`) in Marketplace or Open VSX, or install a `.vsix` from [Releases](https://github.com/echochamber/factorio-menu-designer/releases)."
+            },
+            {
+              "do": "Open a menu file and preview",
+              "detail": "Open a `*.fui.*` file or run New Factorio Menu, then press `Cmd+Alt+P` (`Ctrl+Alt+P`)."
+            },
+            {
+              "do": "Extract local Factorio art",
+              "detail": "Click Extract Kit in the preview header; wireframe mode works without a local Factorio install."
+            }
+          ]
+        }
+      ]
+    },
+    {
       "id": "quick-start",
-      "heading": "Quick start",
-      "lead": "Install the workspace, extract styles from your local Factorio installation, and launch the Chromium workbench.",
+      "heading": "Chromium workbench quick start",
+      "lead": "Install the workspace, extract styles from your local Factorio installation, and launch the browser workbench.",
       "blocks": [
         {
           "type": "commands",
