@@ -2,7 +2,7 @@
   "name": "factorio-menu-designer",
   "displayName": "Factorio Menu Designer",
   "description": "Live Factorio 2.0 GUI preview, visual Style/Sprite/Font/Color pickers, interactive wasmoon Lua testing, and control.lua / data.lua generation inside VS Code.",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "private": true,
   "publisher": "echochamber",
   "icon": "dist/icon.png",

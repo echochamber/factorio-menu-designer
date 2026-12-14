@@ -1,72 +1,56 @@
-# Factorio Menu Designer for VS Code
+# Factorio Menu Designer
 
-Design Factorio 2.0 mod menus in HTML, YAML, or `flib_gui` Lua directly inside VS Code, preview them with your local game art, test GUI events in Lua 5.4, and emit `control.lua` and `data.lua`.
-
-Use this guide to install, configure, or build the VS Code extension. If you want the standalone Chromium browser workbench instead, read the [root README](../../README.md); if you are modifying extension internals or IPC contracts, read [docs/vscode-extension.md](../../docs/vscode-extension.md).
-
-## Install
-
-- **VS Code Marketplace / Open VSX:** Search for **Factorio Menu Designer** (`echochamber.factorio-menu-designer`) in the Extensions view (works in VS Code, Cursor, Windsurf, and VSCodium).
-- **GitHub Releases (`.vsix`):** Download `factorio-menu-designer-<version>.vsix` from [GitHub Releases](https://github.com/echochamber/factorio-menu-designer/releases) and install it:
-
-```sh
-code --install-extension factorio-menu-designer-<version>.vsix
-```
-
-Verify the build provenance of any release `.vsix` with the GitHub CLI:
-
-```sh
-gh attestation verify factorio-menu-designer-<version>.vsix -R echochamber/factorio-menu-designer
-```
-
-- **From source (Extension Development Host):**
-
-```sh
-pnpm install
-pnpm build
-code --extensionDevelopmentPath="$PWD/apps/vscode" "$PWD"
-```
+Design Factorio 2.0 mod menus in HTML, YAML, or `flib_gui` Lua directly inside VS Code, preview them live with your local Factorio art, test `on_gui_*` events in Lua 5.4, and generate `control.lua` and `data.lua`.
 
 ## Quick start
 
-1. **Open or create a menu file:** Open any `*.fui.html`, `*.fui.yaml`, `*.fui.yml`, or `*.fui.lua` file (or add `@fui-menu` in the first 5 lines of an `.html`, `.yaml`, or `.lua` file, or run **Factorio Menu Designer: New Factorio Menu** from the Command Palette).
-2. **Open the live preview:** Click **Live Preview** in the line-0 CodeLens or press `Cmd+Alt+P` (`Ctrl+Alt+P`).
-3. **Load local Factorio art:** Click **Extract Kit** in the preview header (or run **Factorio Menu Designer: Extract Kit from Local Factorio**). The bundled extractor reads styles, sprites, and fonts from your local Factorio install into VS Code's local storage. Without a local install, the preview runs in wireframe mode.
+1. **Create or open a menu file:** Run **Factorio Menu Designer: New Factorio Menu** from the Command Palette, open any `*.fui.html`, `*.fui.yaml`, `*.fui.yml`, or `*.fui.lua` file, or add `@fui-menu` in the first 5 lines of an `.html`, `.yaml`, or `.lua` file.
+2. **Open the live preview:** Click **Live Preview** at the top of the file or press `Cmd+Alt+P` (`Ctrl+Alt+P`).
+3. **Load your local Factorio art:** Click **Extract Kit** in the preview header (or run **Factorio Menu Designer: Extract Kit from Local Factorio**). Styles, sprites, and fonts are extracted locally from your Factorio installation. Without a local install, the preview runs in wireframe mode.
 
-## Features and shortcuts
+## What you get
 
-| Action | Shortcut | What it does |
-| :--- | :--- | :--- |
-| Open Live Preview | `Cmd+Alt+P` (`Ctrl+Alt+P`) | Opens the live Factorio 2.0 preview beside your editor |
-| Pick Style | `Cmd+Alt+S` (`Ctrl+Alt+S`) | Opens the visual Style Selector in the editor column with live hover preview |
-| Pick Sprite | `Cmd+Alt+I` (`Ctrl+Alt+I`) | Opens the Factorio-categorized Sprite Selector (`i/`, `e/`, `u/` search) |
-| Quick Fixes | `Cmd+.` (`Ctrl+.`) | Open pickers, toggle enum values, or convert between HTML, YAML, and Lua DSL |
-| Format Document | `Shift+Alt+F` | Formats `.fui.html`, `.fui.yaml`, and `.fui.lua` files |
+- **Live Factorio 2.0 preview:** Interactive frames, tabs, dropdowns, sliders, checkboxes, switches, list boxes, rich text (`[img=...]`), and scale toggle.
+- **Visual Style, Sprite, Font, and Color pickers:** Browse Factorio styles with live hover previews and Factorio-categorized sprites (`i/`, `e/`, `u/` shorthand search).
+- **Native editor intelligence:** Real-time schema and sprite diagnostics in the Problems panel, Factorio 2.0 hover docs, context-aware completions, quick fixes, formatting, and lossless HTML / YAML / `flib_gui` Lua conversion.
+- **Interactive Lua 5.4 testing:** Pair a sibling `<name>.preview.lua` file to run `defines.events.on_gui_*` handlers against the live preview in a sandboxed `wasmoon` runtime.
+- **Git `HEAD` Lua diffs:** Compare generated `control.lua` (vanilla or `flib_gui`) and `data.lua` against your last commit (`HEAD`), in the preview panel or VS Code's native diff view.
 
-- **Native editing and diagnostics:** Live schema and sprite validation in the Problems panel, Factorio 2.0 hover docs, and context-aware completions inside standard VS Code buffers.
-- **Git `HEAD` Lua diffs:** Automatically diffs generated `control.lua` (vanilla or `flib_gui`) and `data.lua` against the last Git commit (`HEAD`), in both the Companion tab and VS Code's native diff editor (`VS Code Diff`).
-- **Interactive Lua 5.4 testing:** Pairs a sibling `<name>.preview.lua` file and runs `defines.events.on_gui_*` handlers against the live preview via `wasmoon`.
+## Shortcuts
+
+| Action | Shortcut |
+| :--- | :--- |
+| Open Live Preview | `Cmd+Alt+P` (`Ctrl+Alt+P`) |
+| Pick Style | `Cmd+Alt+S` (`Ctrl+Alt+S`) |
+| Pick Sprite | `Cmd+Alt+I` (`Ctrl+Alt+I`) |
+| Quick Fixes (pickers, enums, format conversion) | `Cmd+.` (`Ctrl+.`) |
+| Format Document | `Shift+Alt+F` |
 
 ## Settings
 
 | Setting | Default | Purpose |
 | :--- | :--- | :--- |
-| `factorioMenuDesigner.kitPath` | `""` | Path to an extracted kit folder containing `pack.json` and `kit.css` |
+| `factorioMenuDesigner.kitPath` | `""` | Path to an extracted kit folder (`pack.json` and `kit.css`) |
 | `factorioMenuDesigner.factorioPath` | `""` | Optional Factorio binary path (`FACTORIO_BIN`) for local extraction |
 | `factorioMenuDesigner.luaEmitFormat` | `"vanilla"` | Default `control.lua` output (`"vanilla"` or `"flib"`) |
-| `factorioMenuDesigner.codeLens.enabled` | `true` | Toggle the top-of-file CodeLens bar |
+| `factorioMenuDesigner.codeLens.enabled` | `true` | Show the top-of-file CodeLens bar |
 
-## Packaging and releasing (maintainers)
+## Manual install & verification
 
-Build a local `.vsix` bundle:
+Download a `.vsix` from [GitHub Releases](https://github.com/echochamber/factorio-menu-designer/releases) and install it with:
 
 ```sh
-pnpm build
-pnpm package:vscode
+code --install-extension factorio-menu-designer-*.vsix
 ```
 
-Automated releases run via `.github/workflows/release-vscode.yml` on tag pushes matching `vscode-v<version>` (or manually via `workflow_dispatch` with `dry_run` enabled by default). The workflow runs `pnpm check`, builds the `.vsix` and `.sha256`, attaches GitHub SLSA build provenance (`actions/attest-build-provenance`), creates a GitHub Release, and publishes to Visual Studio Marketplace (`VSCE_PAT`) and Open VSX (`OVSX_PAT`) when those repository secrets are configured.
+Verify release build provenance with the GitHub CLI:
 
-## License and Factorio assets
+```sh
+gh attestation verify factorio-menu-designer-*.vsix -R echochamber/factorio-menu-designer
+```
 
-Code is MIT licensed ([LICENSE](LICENSE)). No Factorio game art is bundled in this extension; styles, sprites, and fonts extracted from your local Factorio installation remain Wube Software Ltd. property under the Factorio Terms of Service. Factorio Menu Designer is unaffiliated with Wube Software Ltd.
+Looking for the standalone Chromium browser workbench or contributor docs? See the [Factorio Menu Designer repository](https://github.com/echochamber/factorio-menu-designer).
+
+## License & Factorio assets
+
+MIT licensed ([LICENSE](https://github.com/echochamber/factorio-menu-designer/blob/main/LICENSE)). No Factorio game art is bundled in this extension; styles, sprites, and fonts extracted from your local Factorio installation remain Wube Software Ltd. property under the Factorio Terms of Service. Factorio Menu Designer is unaffiliated with Wube Software Ltd.

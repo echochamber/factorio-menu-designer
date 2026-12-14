@@ -11,86 +11,255 @@ const distDir = join(here, 'dist');
 const require = createRequire(import.meta.url);
 
 // Pure-Node deterministic 128x128 PNG generator for the original Factorio Menu Designer extension icon.
-// Generated at build time into dist/icon.png so zero binary PNG assets live in git.
+// Rendered at 4x supersampling (512x512) and box-downsampled to 128x128 so zero binary PNG assets live in git.
 function renderOriginalExtensionIconPng() {
-  const size = 128;
-  const rgba = new Uint8Array(size * size * 4);
+  const outSize = 128;
+  const ss = 4;
+  const S = outSize * ss;
+  const buf = new Float32Array(S * S * 4);
 
-  const setPx = (x, y, r, g, b, a = 255) => {
-    if (x < 0 || y < 0 || x >= size || y >= size) return;
-    const i = (y * size + x) * 4;
-    rgba[i] = r;
-    rgba[i + 1] = g;
-    rgba[i + 2] = b;
-    rgba[i + 3] = a;
+  const blend = (x, y, r, g, b, a = 1) => {
+    if (x < 0 || y < 0 || x >= S || y >= S || a <= 0) return;
+    const i = (y * S + x) * 4;
+    const da = buf[i + 3];
+    const oa = a + da * (1 - a);
+    if (oa <= 0) return;
+    buf[i] = (r * a + buf[i] * da * (1 - a)) / oa;
+    buf[i + 1] = (g * a + buf[i + 1] * da * (1 - a)) / oa;
+    buf[i + 2] = (b * a + buf[i + 2] * da * (1 - a)) / oa;
+    buf[i + 3] = oa;
   };
 
-  const fillRect = (x0, y0, w, h, c) => {
-    for (let y = y0; y < y0 + h; y++) {
-      for (let x = x0; x < x0 + w; x++) setPx(x, y, c[0], c[1], c[2], 255);
+  const u = (v) => Math.round(v * ss);
+
+  const fillGradRect = (x0, y0, w, h, topC, botC, alpha = 1) => {
+    const ix0 = u(x0), iy0 = u(y0), iw = u(w), ih = u(h);
+    for (let y = iy0; y < iy0 + ih; y++) {
+      const t = ih > 1 ? (y - iy0) / (ih - 1) : 0;
+      const r = topC[0] + (botC[0] - topC[0]) * t;
+      const g = topC[1] + (botC[1] - topC[1]) * t;
+      const b = topC[2] + (botC[2] - topC[2]) * t;
+      for (let x = ix0; x < ix0 + iw; x++) blend(x, y, r, g, b, alpha);
     }
   };
 
-  const fillRoundRect = (x0, y0, w, h, radius, c) => {
-    const r2 = radius * radius;
-    for (let y = y0; y < y0 + h; y++) {
-      for (let x = x0; x < x0 + w; x++) {
-        const dx = x < x0 + radius ? x0 + radius - 1 - x : x >= x0 + w - radius ? x - (x0 + w - radius) : 0;
-        const dy = y < y0 + radius ? y0 + radius - 1 - y : y >= y0 + h - radius ? y - (y0 + h - radius) : 0;
-        if (dx * dx + dy * dy <= r2) setPx(x, y, c[0], c[1], c[2], 255);
+  const fillRect = (x0, y0, w, h, c, alpha = 1) => fillGradRect(x0, y0, w, h, c, c, alpha);
+
+  const drawBevelPanel = (x0, y0, w, h, opts) => {
+    const {
+      top,
+      bot,
+      light,
+      dark,
+      ink = [14, 14, 16],
+      bevel = 1.5,
+      border = 1.5,
+      inset = false,
+    } = opts;
+    if (border > 0) fillRect(x0, y0, w, h, ink);
+    const bx = x0 + border;
+    const by = y0 + border;
+    const bw = w - border * 2;
+    const bh = h - border * 2;
+    fillGradRect(bx, by, bw, bh, top, bot);
+    const tl = inset ? dark : light;
+    const br = inset ? light : dark;
+    fillRect(bx, by, bw, bevel, tl);
+    fillRect(bx, by, bevel, bh, tl);
+    fillRect(bx, by + bh - bevel, bw, bevel, br);
+    fillRect(bx + bw - bevel, by, bevel, bh, br);
+  };
+
+  const drawGear = (cx, cy, outerR, innerR, holeR, teeth, fillC, shadeC, rimC) => {
+    const scx = cx * ss, scy = cy * ss;
+    const rOut = outerR * ss, rIn = innerR * ss, rHole = holeR * ss;
+    const pad = Math.ceil(rOut + ss * 3);
+    const x0 = Math.max(0, Math.floor(scx - pad));
+    const x1 = Math.min(S - 1, Math.ceil(scx + pad));
+    const y0 = Math.max(0, Math.floor(scy - pad));
+    const y1 = Math.min(S - 1, Math.ceil(scy + pad));
+    for (let y = y0; y <= y1; y++) {
+      for (let x = x0; x <= x1; x++) {
+        const dx = x - scx;
+        const dy = y - scy;
+        const dist = Math.hypot(dx, dy);
+        if (dist > rOut + ss * 2) continue;
+        const ang = Math.atan2(dy, dx);
+        const wave = Math.cos(ang * teeth);
+        const toothFactor = Math.max(0, Math.min(1, (wave + 0.18) * 3.2));
+        const rEdge = rIn + (rOut - rIn) * toothFactor;
+        const insideOuter = dist <= rEdge;
+        const outsideHole = dist >= rHole;
+        const inOutline = dist <= rEdge + ss * 1.1 && dist >= Math.max(0, rHole - ss * 0.9);
+        if (insideOuter && outsideHole) {
+          const t = Math.max(0, Math.min(1, (dy / rOut + 1) * 0.5));
+          const r = fillC[0] + (shadeC[0] - fillC[0]) * t;
+          const g = fillC[1] + (shadeC[1] - fillC[1]) * t;
+          const b = fillC[2] + (shadeC[2] - fillC[2]) * t;
+          blend(x, y, r, g, b, 1);
+        } else if (inOutline) {
+          blend(x, y, rimC[0], rimC[1], rimC[2], 0.95);
+        }
       }
     }
   };
 
-  const strokeBevel = (x0, y0, w, h, light, dark, thickness = 2) => {
-    fillRect(x0, y0, w, thickness, light);
-    fillRect(x0, y0, thickness, h, light);
-    fillRect(x0, y0 + h - thickness, w, thickness, dark);
-    fillRect(x0 + w - thickness, y0, thickness, h, dark);
-  };
-
-  // Outer industrial dark badge with crisp beveled window frame
-  fillRoundRect(4, 4, 120, 120, 16, [20, 20, 23]);
-  fillRoundRect(8, 8, 112, 112, 12, [49, 48, 50]);
-  fillRoundRect(10, 10, 108, 108, 10, [42, 41, 44]);
-
-  // Warm amber window title bar + industrial grip grooves on the right
-  fillRect(14, 15, 100, 20, [226, 146, 36]);
-  fillRect(14, 15, 100, 3, [247, 188, 92]);
-  fillRect(14, 33, 100, 2, [156, 94, 18]);
-  fillRect(20, 22, 38, 6, [36, 26, 12]);
-  for (let gx = 68; gx <= 106; gx += 6) {
-    fillRect(gx, 20, 2, 10, [148, 88, 16]);
-    fillRect(gx + 2, 20, 1, 10, [244, 178, 76]);
+  // Soft outer drop shadow
+  for (let y = u(8); y < u(125); y++) {
+    for (let x = u(8); x < u(125); x++) {
+      const dx = Math.max(0, u(10) - x, x - u(118));
+      const dy = Math.max(0, u(10) - y, y - u(120));
+      const d = Math.hypot(dx, dy);
+      if (d < 6 * ss) {
+        blend(x, y, 0, 0, 0, Math.max(0, 1 - d / (6 * ss)) * 0.45);
+      }
+    }
   }
 
-  // Inner recessed deep frame
-  fillRect(14, 41, 100, 72, [25, 25, 28]);
-  strokeBevel(14, 41, 100, 72, [15, 15, 17], [66, 65, 70], 2);
+  // 1. Main gunmetal window frame with crisp industrial bevels
+  drawBevelPanel(6, 6, 116, 116, {
+    top: [64, 63, 68],
+    bot: [46, 45, 50],
+    light: [104, 102, 110],
+    dark: [24, 24, 27],
+    ink: [12, 12, 14],
+    border: 2,
+    bevel: 2.3,
+  });
 
-  // Left column: 2 crisp icon slot buttons (top amber-selected, bottom slate)
-  fillRect(22, 49, 26, 26, [104, 79, 44]);
-  strokeBevel(22, 49, 26, 26, [238, 166, 54], [238, 166, 54], 2);
-  fillRect(28, 55, 14, 14, [246, 194, 96]);
-  fillRect(32, 59, 6, 6, [44, 36, 20]);
+  // 2. Dark gunmetal header bar: warm cream title + recessed vertical drag-grip grooves + close button
+  fillRect(14, 15, 30, 8, [255, 224, 172]);
+  fillRect(14, 21, 30, 2, [204, 166, 112]);
 
-  fillRect(22, 81, 26, 24, [58, 57, 61]);
-  strokeBevel(22, 81, 26, 24, [82, 81, 86], [28, 28, 31], 2);
-  fillRect(29, 88, 12, 10, [142, 140, 148]);
+  for (let gx = 50; gx <= 94; gx += 4.5) {
+    fillRect(gx, 14, 2, 11, [24, 23, 26]);
+    fillRect(gx + 2, 14, 1.2, 11, [82, 81, 87]);
+  }
 
-  // Right column: label lines, progress bar, and green confirm button
-  fillRect(56, 50, 50, 5, [242, 220, 184]);
-  fillRect(56, 60, 34, 4, [156, 150, 142]);
+  drawBevelPanel(101, 13, 14, 14, {
+    top: [114, 112, 118],
+    bot: [78, 77, 82],
+    light: [152, 150, 158],
+    dark: [42, 41, 45],
+    ink: [16, 16, 18],
+    border: 1.2,
+    bevel: 1.4,
+  });
+  for (let t = -3.2; t <= 3.2; t += 0.25) {
+    fillRect(108 + t - 0.8, 20 + t - 0.8, 1.7, 1.7, [24, 24, 27]);
+    fillRect(108 + t - 0.8, 20 - t - 0.8, 1.7, 1.7, [24, 24, 27]);
+  }
 
-  fillRect(56, 70, 50, 10, [16, 16, 18]);
-  strokeBevel(56, 70, 50, 10, [10, 10, 12], [58, 58, 64], 1);
-  fillRect(58, 72, 34, 6, [92, 188, 68]);
-  fillRect(58, 72, 34, 2, [142, 224, 118]);
+  // 3. Recessed inside deep frame
+  drawBevelPanel(13, 32, 102, 82, {
+    top: [26, 25, 29],
+    bot: [20, 20, 23],
+    light: [70, 69, 76],
+    dark: [10, 10, 12],
+    ink: [12, 12, 14],
+    border: 1.5,
+    bevel: 2.0,
+    inset: true,
+  });
 
-  fillRect(56, 87, 50, 18, [82, 168, 60]);
-  strokeBevel(56, 87, 50, 18, [138, 214, 114], [46, 104, 34], 2);
-  fillRect(68, 94, 26, 4, [20, 36, 16]);
+  // 4. Top-left: selected amber slot with anti-aliased 8-tooth industrial gear
+  drawBevelPanel(20, 39, 36, 34, {
+    top: [244, 168, 52],
+    bot: [202, 120, 22],
+    light: [255, 214, 124],
+    dark: [128, 72, 12],
+    ink: [14, 14, 16],
+    border: 1.5,
+    bevel: 2.0,
+  });
+  fillGradRect(24, 43, 28, 26, [84, 58, 26], [56, 38, 16]);
+  drawGear(38, 56, 10.8, 7.6, 3.4, 8, [255, 218, 130], [218, 146, 38], [32, 22, 10]);
 
+  // 5. Bottom-left: blueprint-blue designer slot with crisp white wireframe grid
+  drawBevelPanel(20, 77, 36, 30, {
+    top: [76, 75, 80],
+    bot: [56, 55, 60],
+    light: [104, 102, 108],
+    dark: [32, 31, 35],
+    ink: [14, 14, 16],
+    border: 1.5,
+    bevel: 1.8,
+  });
+  fillGradRect(24, 81, 28, 22, [58, 122, 186], [38, 86, 142]);
+  // Crisp white blueprint layout wireframe inside
+  fillRect(27, 84, 22, 1.8, [224, 240, 255]);
+  fillRect(27, 84, 1.8, 16, [224, 240, 255]);
+  fillRect(47.2, 84, 1.8, 16, [224, 240, 255]);
+  fillRect(27, 98.2, 22, 1.8, [224, 240, 255]);
+  fillRect(27, 90.5, 22, 1.5, [186, 220, 252]);
+  fillRect(36, 90.5, 1.5, 9, [186, 220, 252]);
+
+  // 6. Right column: cream heading bar, caption bar, green progress bar, and green Confirm button
+  fillRect(62, 41, 46, 6.5, [255, 228, 182]);
+  fillRect(62, 46, 46, 1.5, [196, 162, 110]);
+  fillRect(62, 52, 32, 4.5, [152, 148, 142]);
+
+  drawBevelPanel(62, 63, 46, 13, {
+    top: [16, 16, 18],
+    bot: [22, 22, 25],
+    light: [58, 57, 62],
+    dark: [8, 8, 10],
+    ink: [10, 10, 12],
+    border: 1.2,
+    bevel: 1.4,
+    inset: true,
+  });
+  fillGradRect(65, 66, 31, 7, [132, 220, 96], [68, 158, 48]);
+  fillRect(65, 66, 31, 2, [176, 242, 146]);
+
+  drawBevelPanel(62, 82, 46, 25, {
+    top: [104, 194, 72],
+    bot: [62, 138, 42],
+    light: [162, 234, 132],
+    dark: [36, 92, 24],
+    ink: [12, 14, 12],
+    border: 1.6,
+    bevel: 2.2,
+  });
+  for (let t = 0; t <= 1; t += 0.03) {
+    const x1 = 77.5 + t * 5.2;
+    const y1 = 94.2 + t * 5.2;
+    fillRect(x1 - 1.3, y1 - 1.3, 2.8, 2.8, [20, 42, 16]);
+  }
+  for (let t = 0; t <= 1; t += 0.02) {
+    const x2 = 82.7 + t * 10.8;
+    const y2 = 99.4 - t * 10.8;
+    fillRect(x2 - 1.3, y2 - 1.3, 2.8, 2.8, [20, 42, 16]);
+  }
+
+  // 4x4 box downsample to 128x128 RGBA8
+  const rgba = new Uint8Array(outSize * outSize * 4);
+  const inv = 1 / (ss * ss);
+  for (let y = 0; y < outSize; y++) {
+    for (let x = 0; x < outSize; x++) {
+      let r = 0, g = 0, b = 0, a = 0;
+      for (let sy = 0; sy < ss; sy++) {
+        for (let sx = 0; sx < ss; sx++) {
+          const idx = ((y * ss + sy) * S + (x * ss + sx)) * 4;
+          const pa = buf[idx + 3];
+          r += buf[idx] * pa;
+          g += buf[idx + 1] * pa;
+          b += buf[idx + 2] * pa;
+          a += pa;
+        }
+      }
+      const outIdx = (y * outSize + x) * 4;
+      const fa = a * inv;
+      if (fa > 0.001) {
+        rgba[outIdx] = Math.min(255, Math.round(r / a));
+        rgba[outIdx + 1] = Math.min(255, Math.round(g / a));
+        rgba[outIdx + 2] = Math.min(255, Math.round(b / a));
+        rgba[outIdx + 3] = Math.min(255, Math.round(fa * 255));
+      }
+    }
+  }
+
+  const size = outSize;
   const raw = new Uint8Array(size * (size * 4 + 1));
   for (let y = 0; y < size; y++) {
     const rowStart = y * (size * 4 + 1);
