@@ -16,13 +16,14 @@
   },
   "scripts": {
     "prepare": "git config core.hooksPath .githooks || true",
-    "build": "pnpm --filter @echochamber/factorio-menu-designer build && pnpm --filter @echochamber/factorio-menu-designer-kit build && pnpm --filter @factorio-menu-designer/editor-core build && pnpm --filter @factorio-menu-designer/workbench-ui build && pnpm --filter @factorio-menu-designer/playground build && pnpm --filter @factorio-menu-designer/vscode build",
+    "build": "pnpm --filter @echochamber/factorio-menu-designer build && pnpm --filter @echochamber/factorio-menu-designer-kit build && pnpm --filter @factorio-menu-designer/editor-core build && pnpm --filter @factorio-menu-designer/workbench-ui build && pnpm --filter @factorio-menu-designer/playground build && pnpm --filter factorio-menu-designer build",
     "test": "pnpm -r test && node --test tools/checks/*.test.mjs",
     "check:static": "node tools/checks/static.mjs",
     "check": "node tools/checks/pre-merge.mjs",
     "dev:playground": "pnpm --filter @factorio-menu-designer/playground dev",
     "build:playground": "pnpm --filter @factorio-menu-designer/playground build",
-    "build:vscode": "pnpm --filter @factorio-menu-designer/vscode build",
+    "build:vscode": "pnpm --filter factorio-menu-designer build",
+    "package:vscode": "pnpm --filter factorio-menu-designer package:vsix",
     "extract:examples": "pnpm --filter @echochamber/factorio-menu-designer-kit exec factorio-menu-designer --out ./examples/out"
   },
   "devDependencies": {

@@ -57,8 +57,8 @@ flowchart TB
 | `packages/editor-core` | `@factorio-menu-designer/editor-core` | private workspace | Pure ES2023 | `packages/designer` |
 | `packages/workbench-ui` | `@factorio-menu-designer/workbench-ui` | private workspace | Portable DOM | `packages/designer`, `packages/editor-core` |
 | `apps/playground` | `@factorio-menu-designer/playground` | Vite static site | Chromium DOM | `packages/designer`, `packages/editor-core`, `packages/workbench-ui` |
-| `apps/vscode/ext` | `@factorio-menu-designer/vscode` | `.vsix` Node bundle | VS Code Ext Host | `packages/designer`, `packages/editor-core` |
-| `apps/vscode/webview` | `@factorio-menu-designer/vscode` | `.vsix` Webview bundle | Portable DOM | `packages/designer`, `packages/editor-core`, `packages/workbench-ui` |
+| `apps/vscode/ext` | `factorio-menu-designer` | `.vsix` Node bundle | VS Code Ext Host | `packages/designer`, `packages/editor-core` |
+| `apps/vscode/webview` | `factorio-menu-designer` | `.vsix` Webview bundle | Portable DOM | `packages/designer`, `packages/editor-core`, `packages/workbench-ui` |
 
 *Notes:* Only `@echochamber/factorio-menu-designer` (`packages/designer`) and `@echochamber/factorio-menu-designer-kit` (`packages/kit`) are publishable (`publishConfig.access` set to `"public"`). Internal packages (`@factorio-menu-designer/*`) set `"private": true` and are bundled directly into `apps/playground` and `apps/vscode`.
 

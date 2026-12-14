@@ -46,7 +46,7 @@ pnpm build:vscode             # Build VS Code extension host, kit CLI, and webvi
 | `packages/editor-core` | `@factorio-menu-designer/editor-core` | Pure ES2023 | [docs/architecture.md](docs/architecture.md) |
 | `packages/workbench-ui` | `@factorio-menu-designer/workbench-ui` | Portable DOM | [docs/architecture.md](docs/architecture.md) |
 | `apps/playground` | `@factorio-menu-designer/playground` | Chromium DOM | [README.md](README.md) |
-| `apps/vscode` | `@factorio-menu-designer/vscode` | Node + Webview | [apps/vscode/README.md](apps/vscode/README.md) |
+| `apps/vscode` | `factorio-menu-designer` | Node + Webview | [apps/vscode/README.md](apps/vscode/README.md) |
 | `tools/checks` | Static DAG, env purity, asset, and tarball checks | Node 22+ | [docs/architecture.md](docs/architecture.md) |
 | `docs/` | Architecture and VS Code extension reference docs | Markdown | [docs/architecture.md](docs/architecture.md) |
 
@@ -63,4 +63,3 @@ Every workspace directory under `packages/*` and `apps/*` must be registered in 
    - `packages/kit` and `apps/vscode/ext` forbid DOM globals. `apps/vscode/ext` never imports `packages/workbench-ui` or `packages/kit` directly.
 5. **Playground storage compatibility:** Keep IndexedDB `DB_NAME = 'factorio-ui-playground'` and `localStorage` keys prefixed with `fui-playground:*` intact in `apps/playground` so saved folder handles, buffers, and checkpoints survive updates.
 6. **Pre-push gate and human-only releases:** `.githooks/pre-push` runs `pnpm check` before every push. Never publish npm packages, publish `.vsix` bundles, or push release tags automatically.
-7. **Writing rules:** Never use em dashes (`\u2014`) in Markdown docs, comments, UI copy, or commit messages (enforced across `.md` files by `tools/checks/docs-map.test.mjs`).

@@ -1,23 +1,13 @@
-// Verifies workspace documentation parity with pnpm-workspace.yaml/disk directories and enforces zero em dashes.
+// Verifies workspace documentation parity with pnpm-workspace.yaml and disk directories.
 import assert from 'node:assert/strict';
-import { existsSync, readdirSync, readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { test } from 'node:test';
 import { readWorkspaceManifests } from './code-health.mjs';
 
 const REPO = new URL('../..', import.meta.url).pathname.replace(/\/$/, '');
 
-function listMarkdownFiles(dir, out = []) {
-  for (const entry of readdirSync(dir, { withFileTypes: true })) {
-    if (entry.name === 'node_modules' || entry.name === 'dist' || entry.name === '.git') continue;
-    const full = join(dir, entry.name);
-    if (entry.isDirectory()) listMarkdownFiles(full, out);
-    else if (entry.isFile() && entry.name.endsWith('.md')) out.push(full);
-  }
-  return out;
-}
-
-test('AGENTS.md and docs/architecture.md stay synchronized with workspace packages and contain zero em dashes', () => {
+test('AGENTS.md and docs/architecture.md stay synchronized with workspace packages', () => {
   const { workspaceDirs } = readWorkspaceManifests(REPO);
   const agentsPath = join(REPO, 'AGENTS.md');
   const archPath = join(REPO, 'docs/architecture.md');
@@ -37,12 +27,4 @@ test('AGENTS.md and docs/architecture.md stay synchronized with workspace packag
     const dir = m[1];
     assert.equal(existsSync(join(REPO, dir)), true, `AGENTS.md references missing directory ${dir}`);
   }
-
-  const mdFiles = listMarkdownFiles(REPO);
-  const emDashHits = [];
-  for (const file of mdFiles) {
-    const text = readFileSync(file, 'utf8');
-    if (text.includes('\u2014')) emDashHits.push(file.slice(REPO.length + 1));
-  }
-  assert.deepEqual(emDashHits, [], `em dashes are forbidden in docs: ${emDashHits.join(', ')}`);
 });

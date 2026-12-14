@@ -1,10 +1,24 @@
 {
-  "name": "@factorio-menu-designer/vscode",
+  "name": "factorio-menu-designer",
   "displayName": "Factorio Menu Designer",
   "description": "Live Factorio 2.0 GUI preview, visual Style/Sprite/Font/Color pickers, interactive wasmoon Lua testing, and control.lua / data.lua generation inside VS Code.",
   "version": "0.1.0",
   "private": true,
   "publisher": "echochamber",
+  "icon": "dist/icon.png",
+  "galleryBanner": {
+    "color": "#1e1e22",
+    "theme": "dark"
+  },
+  "keywords": [
+    "factorio",
+    "modding",
+    "gui",
+    "lua",
+    "flib",
+    "ui",
+    "preview"
+  ],
   "license": "MIT",
   "repository": {
     "type": "git",

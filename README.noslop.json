@@ -2,16 +2,12 @@
   "type": "readme",
   "name": "Factorio Menu Designer",
   "what": "Design Factorio 2.0 mod menus in HTML, YAML, or Lua, preview them with local game art, and emit control.lua and data.lua.",
-  "for": "Built for Factorio mod authors running the local Chromium workbench or using the menu compiler libraries.",
+  "for": "Built for Factorio mod authors using either the VS Code extension or the standalone Chromium workbench.",
   "agents": "AGENTS.md",
   "elsewhere": [
     {
       "if": "You want to inspect GUIs live inside Factorio",
       "go": "browse the [Factorio Mod Portal](https://mods.factorio.com/) for an in-game inspector."
-    },
-    {
-      "if": "You want VS Code extension setup instead of the browser workbench",
-      "go": "skip this page and read [apps/vscode/README.md](apps/vscode/README.md)."
     },
     {
       "if": "You want only the CLI asset extractor",

@@ -49,7 +49,7 @@ export const ZONES = Object.freeze({
     layer: 3,
     env: 'node',
     allow: ['packages/designer', 'packages/kit', 'packages/editor-core', 'packages/workbench-ui'],
-    pkg: { name: '@factorio-menu-designer/vscode', dir: 'apps/vscode', publishable: false },
+    pkg: { name: 'factorio-menu-designer', dir: 'apps/vscode', publishable: false },
   }),
 
   'apps/vscode/ext': zone({

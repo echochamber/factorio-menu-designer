@@ -1,0 +1,140 @@
+name: Release VS Code Extension
+
+on:
+  push:
+    tags:
+      - 'vscode-v*'
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: 'Build, attest, and upload VSIX artifact without publishing'
+        type: boolean
+        default: true
+      pre_release:
+        description: 'Mark release as pre-release on GitHub / Marketplace / Open VSX'
+        type: boolean
+        default: false
+
+permissions:
+  contents: write
+  id-token: write
+  attestations: write
+
+concurrency:
+  group: release-vscode-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  release:
+    name: Package, attest, and publish VSIX
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v4
+        with:
+          version: 9
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Resolve and validate extension version
+        id: meta
+        run: |
+          VERSION=$(node -p "require('./apps/vscode/package.json').version")
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+          echo "vsix=factorio-menu-designer-${VERSION}.vsix" >> "$GITHUB_OUTPUT"
+          if [[ "${GITHUB_REF_TYPE}" == "tag" ]]; then
+            EXPECTED="vscode-v${VERSION}"
+            if [[ "${GITHUB_REF_NAME}" != "${EXPECTED}" ]]; then
+              echo "::error::Tag ${GITHUB_REF_NAME} does not match apps/vscode/package.json version (${EXPECTED})."
+              exit 1
+            fi
+          fi
+
+      - name: Run full workspace check gate
+        run: pnpm check
+
+      - name: Package VSIX and SHA-256 checksum
+        working-directory: apps/vscode
+        run: |
+          PRE_FLAG=""
+          if [[ "${{ inputs.pre_release }}" == "true" ]]; then
+            PRE_FLAG="--pre-release"
+          fi
+          npx --yes @vscode/vsce package --no-dependencies $PRE_FLAG --out "${{ steps.meta.outputs.vsix }}"
+          sha256sum "${{ steps.meta.outputs.vsix }}" > "${{ steps.meta.outputs.vsix }}.sha256"
+          cat "${{ steps.meta.outputs.vsix }}.sha256"
+
+      - name: Generate SLSA build provenance attestation
+        uses: actions/attest-build-provenance@v2
+        with:
+          subject-path: apps/vscode/${{ steps.meta.outputs.vsix }}
+
+      - name: Upload VSIX artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: factorio-menu-designer-vsix-${{ steps.meta.outputs.version }}
+          path: |
+            apps/vscode/${{ steps.meta.outputs.vsix }}
+            apps/vscode/${{ steps.meta.outputs.vsix }}.sha256
+          retention-days: 30
+
+      - name: Create GitHub Release
+        if: ${{ github.event_name == 'push' || inputs.dry_run == false }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          TAG="vscode-v${{ steps.meta.outputs.version }}"
+          PRE_FLAG=""
+          if [[ "${{ inputs.pre_release }}" == "true" ]]; then
+            PRE_FLAG="--prerelease"
+          fi
+          gh release create "$TAG" \
+            "apps/vscode/${{ steps.meta.outputs.vsix }}" \
+            "apps/vscode/${{ steps.meta.outputs.vsix }}.sha256" \
+            --target "${{ github.sha }}" \
+            --title "Factorio Menu Designer VS Code v${{ steps.meta.outputs.version }}" \
+            --generate-notes \
+            $PRE_FLAG \
+            --notes "Install locally with \`code --install-extension ${{ steps.meta.outputs.vsix }}\`. Verify provenance with \`gh attestation verify ${{ steps.meta.outputs.vsix }} -R ${{ github.repository }}\`."
+
+      - name: Publish to Visual Studio Marketplace
+        if: ${{ github.event_name == 'push' || inputs.dry_run == false }}
+        working-directory: apps/vscode
+        env:
+          VSCE_PAT: ${{ secrets.VSCE_PAT }}
+        run: |
+          if [[ -z "$VSCE_PAT" ]]; then
+            echo "::notice::VSCE_PAT secret is not set; skipping Visual Studio Marketplace publish."
+            exit 0
+          fi
+          PRE_FLAG=""
+          if [[ "${{ inputs.pre_release }}" == "true" ]]; then
+            PRE_FLAG="--pre-release"
+          fi
+          npx --yes @vscode/vsce publish --packagePath "${{ steps.meta.outputs.vsix }}" $PRE_FLAG
+
+      - name: Publish to Open VSX Registry
+        if: ${{ github.event_name == 'push' || inputs.dry_run == false }}
+        working-directory: apps/vscode
+        env:
+          OVSX_PAT: ${{ secrets.OVSX_PAT }}
+        run: |
+          if [[ -z "$OVSX_PAT" ]]; then
+            echo "::notice::OVSX_PAT secret is not set; skipping Open VSX publish."
+            exit 0
+          fi
+          PRE_FLAG=""
+          if [[ "${{ inputs.pre_release }}" == "true" ]]; then
+            PRE_FLAG="--pre-release"
+          fi
+          npx --yes ovsx publish "${{ steps.meta.outputs.vsix }}" $PRE_FLAG -p "$OVSX_PAT"

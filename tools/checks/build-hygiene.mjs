@@ -123,6 +123,7 @@ export function checkBuildHygiene({ cwd = REPO, requireDist = false } = {}) {
     if (zoneName === 'apps/vscode' && requireDist) {
       const requiredOutputs = [
         'dist/extension.cjs',
+        'dist/icon.png',
         'dist/kit-cli/bin.js',
         'dist/kit-cli/package.json',
         'dist/webview/webview.js',

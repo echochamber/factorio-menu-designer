@@ -221,7 +221,7 @@ describe('Kit folder resolution and built VS Code distributables', () => {
     const wasmPath = join(APP_ROOT, 'dist/webview/glue.wasm');
 
     if (!existsSync(extPath)) {
-      throw new Error('Missing dist outputs; run pnpm --filter @factorio-menu-designer/vscode build first.');
+      throw new Error('Missing dist outputs; run pnpm --filter factorio-menu-designer build first.');
     }
 
     expect(existsSync(kitCliPath)).toBe(true);
