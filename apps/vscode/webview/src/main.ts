@@ -52,8 +52,6 @@ const btnKitMenuSelect = el<HTMLButtonElement>('btn-wv-kit-menu-select');
 const btnKitMenuExtract = el<HTMLButtonElement>('btn-wv-kit-menu-extract');
 const kitSetupGroup = el<HTMLDivElement>('wv-kit-setup-group');
 const kitStatusEl = el<HTMLSpanElement>('companion-kit-status');
-const btnCheckpoint = el<HTMLButtonElement>('btn-wv-checkpoint');
-const btnRestoreCheckpoint = el<HTMLButtonElement>('btn-wv-restore');
 const btnSelectKit = el<HTMLButtonElement>('btn-wv-select-kit');
 const btnExtractKit = el<HTMLButtonElement>('btn-wv-extract-kit');
 const btnDocs = el<HTMLButtonElement>('btn-wv-docs');
@@ -303,8 +301,6 @@ document.querySelectorAll<HTMLButtonElement>('[data-companion-tab]').forEach((bt
   });
 });
 
-btnCheckpoint.addEventListener('click', () => vscodeApi.postMessage({ type: 'checkpoint/requestSave' }));
-btnRestoreCheckpoint.addEventListener('click', () => vscodeApi.postMessage({ type: 'checkpoint/requestRestore' }));
 btnSelectKit.addEventListener('click', () => vscodeApi.postMessage({ type: 'kit/requestSelectFolder' }));
 btnExtractKit.addEventListener('click', () => vscodeApi.postMessage({ type: 'kit/requestExtract' }));
 btnKitMenu.addEventListener('click', (e) => {
@@ -452,9 +448,16 @@ window.addEventListener('message', (event: MessageEvent<unknown>) => {
   }
 
   if (msg.type === 'checkpoint/sync') {
-    btnRestoreCheckpoint.hidden = msg.source === null;
     workbench.setCheckpoint(
-      msg.source !== null ? { source: msg.source, format: msg.format, savedAt: msg.savedAt } : null,
+      msg.source !== null
+        ? {
+            source: msg.source,
+            format: msg.format,
+            savedAt: msg.savedAt,
+            label: msg.baselineLabel,
+          }
+        : null,
+      { emptyMessage: msg.emptyMessage },
     );
     return;
   }

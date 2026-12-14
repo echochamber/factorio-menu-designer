@@ -26,6 +26,7 @@ import {
   previewLuaPathForBlueprint,
 } from './blueprint-files.js';
 import { CompanionPanelManager } from './companion-panel.js';
+import { readGitHeadFile, type GitHeadBaselineResult } from './git-baseline.js';
 import {
   loadKitManifestOrWireframe,
   resolveKitDir,
@@ -41,14 +42,6 @@ import {
   type GeneratedLuaQueryOpts,
 } from './virtual-lua-fs.js';
 
-interface StoredCheckpoint {
-  source: string;
-  format: BlueprintFormat;
-  savedAt: number;
-}
-
-const CHECKPOINT_KEY_PREFIX = 'fui.checkpoint:';
-
 export function activate(context: vscode.ExtensionContext): { getKitLabel: () => string } {
   const outputChannel = vscode.window.createOutputChannel('Factorio Menu Designer');
   const statusBarItem = vscode.window.createStatusBarItem(vscode.StatusBarAlignment.Right, 90);
@@ -57,10 +50,25 @@ export function activate(context: vscode.ExtensionContext): { getKitLabel: () =>
 
   let activeBlueprintUri: vscode.Uri | null = null;
   let kitState = loadKitManifestOrWireframe(null);
+  const gitBaselineCache = new Map<string, GitHeadBaselineResult>();
 
-  const checkpointKey = (uri: vscode.Uri) => `${CHECKPOINT_KEY_PREFIX}${uri.toString()}`;
-  const getCheckpoint = (uri: vscode.Uri): StoredCheckpoint | null =>
-    context.workspaceState.get<StoredCheckpoint>(checkpointKey(uri)) ?? null;
+  const getGitHeadBaseline = (doc: vscode.TextDocument, forceRefresh = false): GitHeadBaselineResult => {
+    if (doc.uri.scheme !== 'file') {
+      return {
+        ok: false,
+        reason: 'not-git',
+        message: 'Save this file inside a Git repository to diff generated Lua against HEAD.',
+      };
+    }
+    const key = doc.uri.fsPath;
+    if (!forceRefresh) {
+      const cached = gitBaselineCache.get(key);
+      if (cached) return cached;
+    }
+    const result = readGitHeadFile(key);
+    gitBaselineCache.set(key, result);
+    return result;
+  };
 
   const findOpenDoc = (uri: vscode.Uri): vscode.TextDocument | null =>
     vscode.workspace.textDocuments.find((d) => d.uri.toString() === uri.toString()) ?? null;
@@ -121,15 +129,15 @@ export function activate(context: vscode.ExtensionContext): { getKitLabel: () =>
     const doc = vscode.workspace.textDocuments.find((d) => d.uri.toString() === sourceUriStr);
     const format = emitFormat ?? configEmitFormat();
     const fn = fnName || 'build';
-    if (kind === 'checkpoint-control' || kind === 'checkpoint-data') {
-      const cp = context.workspaceState.get<StoredCheckpoint>(`${CHECKPOINT_KEY_PREFIX}${sourceUriStr}`);
-      if (!cp) return '-- No checkpoint saved yet.\n';
-      const cpParsed = parseBlueprintAuto(cp.source, cp.format);
-      return kind === 'checkpoint-control'
-        ? emitControlLua(cpParsed, { fnName: fn, format })
-        : emitDataLua(cpParsed);
-    }
     if (!doc) return '-- Open the source menu file to view generated Lua.\n';
+    if (kind === 'head-control' || kind === 'head-data') {
+      const head = getGitHeadBaseline(doc, true);
+      if (!head.ok) return `-- ${head.message}\n`;
+      const headParsed = parseBlueprintAuto(head.source, blueprintFormatForFile(doc.fileName, head.source));
+      return kind === 'head-control'
+        ? emitControlLua(headParsed, { fnName: fn, format })
+        : emitDataLua(headParsed);
+    }
     const text = doc.getText();
     const parsed = parseBlueprintAuto(text, blueprintFormatForFile(doc.fileName, text));
     return kind === 'control' ? emitControlLua(parsed, { fnName: fn, format }) : emitDataLua(parsed);
@@ -243,12 +251,14 @@ export function activate(context: vscode.ExtensionContext): { getKitLabel: () =>
       type: 'test-lua/sync',
       code: loadSiblingTestLua(target.doc),
     });
-    const cp = getCheckpoint(target.doc.uri);
+    const head = getGitHeadBaseline(target.doc);
     panelManager.post({
       type: 'checkpoint/sync',
-      source: cp?.source ?? null,
-      format: cp?.format ?? format,
-      savedAt: cp?.savedAt,
+      source: head.ok ? head.source : null,
+      format: head.ok ? blueprintFormatForFile(target.doc.fileName, head.source) : format,
+      baselineMode: 'git',
+      baselineLabel: head.ok ? 'HEAD' : undefined,
+      emptyMessage: head.ok ? undefined : head.message,
     });
     panelManager.post({
       type: 'doc/sync',
@@ -310,61 +320,30 @@ export function activate(context: vscode.ExtensionContext): { getKitLabel: () =>
     editor.revealRange(line.range, vscode.TextEditorRevealType.InCenterIfOutsideViewport);
   };
 
-  const saveCheckpointCmd = async () => {
-    const target = resolveActiveBlueprintDoc();
-    if (!target) return;
-    const source = target.doc.getText();
-    const format = blueprintFormatForFile(target.doc.fileName, source);
-    const cp: StoredCheckpoint = { source, format, savedAt: Date.now() };
-    await context.workspaceState.update(checkpointKey(target.doc.uri), cp);
-    panelManager.post({ type: 'checkpoint/sync', source, format, savedAt: cp.savedAt });
-    virtualLuaProvider.notifyChangedForSource(target.doc.uri.toString());
-    void vscode.window.setStatusBarMessage('Factorio Menu Designer: Checkpoint saved', 2200);
-  };
-
-  const restoreCheckpointCmd = async () => {
-    const target = resolveActiveBlueprintDoc();
-    if (!target) return;
-    const cp = getCheckpoint(target.doc.uri);
-    if (!cp) {
-      void vscode.window.showInformationMessage('No checkpoint saved for this menu yet.');
-      return;
-    }
-    const text = target.doc.getText();
-    const wsEdit = new vscode.WorkspaceEdit();
-    wsEdit.replace(
-      target.doc.uri,
-      new vscode.Range(target.doc.positionAt(0), target.doc.positionAt(text.length)),
-      cp.source,
-    );
-    await vscode.workspace.applyEdit(wsEdit);
-    void vscode.window.setStatusBarMessage('Factorio Menu Designer: Restored checkpoint', 2200);
-  };
-
   const openGeneratedDiff = async (kind: 'control' | 'data', opts?: GeneratedLuaQueryOpts) => {
     const target = resolveActiveBlueprintDoc();
     if (!target) return;
     const currentUri = buildGeneratedLuaUri(kind, target.doc.uri, opts);
-    const cp = getCheckpoint(target.doc.uri);
-    if (cp) {
-      const cpUri = buildGeneratedLuaUri(
-        kind === 'control' ? 'checkpoint-control' : 'checkpoint-data',
+    const head = getGitHeadBaseline(target.doc, true);
+    if (head.ok) {
+      const headUri = buildGeneratedLuaUri(
+        kind === 'control' ? 'head-control' : 'head-data',
         target.doc.uri,
         opts,
       );
       await vscode.commands.executeCommand(
         'vscode.diff',
-        cpUri,
+        headUri,
         currentUri,
-        `${kind}.lua (Checkpoint <-> Current)`,
+        `${kind}.lua (HEAD ${head.commitShort} <-> Working)`,
       );
       return;
     }
     const luaDoc = await vscode.workspace.openTextDocument(currentUri);
     await vscode.window.showTextDocument(luaDoc, { viewColumn: vscode.ViewColumn.Beside, preview: true });
     void vscode.window.setStatusBarMessage(
-      `Opened generated ${kind}.lua (save a Checkpoint to compare diffs)`,
-      3000,
+      `Opened generated ${kind}.lua (${head.message})`,
+      3500,
     );
   };
 
@@ -395,10 +374,6 @@ export function activate(context: vscode.ExtensionContext): { getKitLabel: () =>
         void applyEditSpanFromWebview(msg.edit);
       } else if (msg.type === 'editor/revealLine') {
         void revealLineInEditor(msg.line);
-      } else if (msg.type === 'checkpoint/requestSave') {
-        void saveCheckpointCmd();
-      } else if (msg.type === 'checkpoint/requestRestore') {
-        void restoreCheckpointCmd();
       } else if (msg.type === 'kit/requestExtract') {
         void vscode.commands.executeCommand('factorioMenuDesigner.extractKit');
       } else if (msg.type === 'kit/requestSelectFolder') {
@@ -672,8 +647,6 @@ export function activate(context: vscode.ExtensionContext): { getKitLabel: () =>
     vscode.commands.registerCommand('factorioMenuDesigner.insertRichTextIcon', () =>
       openPickerForActiveCursor('rich-text-icon'),
     ),
-    vscode.commands.registerCommand('factorioMenuDesigner.saveCheckpoint', () => void saveCheckpointCmd()),
-    vscode.commands.registerCommand('factorioMenuDesigner.restoreCheckpoint', () => void restoreCheckpointCmd()),
     vscode.commands.registerCommand('factorioMenuDesigner.diffControlLua', () => void openGeneratedDiff('control')),
     vscode.commands.registerCommand('factorioMenuDesigner.diffDataLua', () => void openGeneratedDiff('data')),
     vscode.commands.registerCommand('factorioMenuDesigner.openTestLua', () => void openTestLuaCmd()),
@@ -726,11 +699,8 @@ export function activate(context: vscode.ExtensionContext): { getKitLabel: () =>
           return;
         }
         if (willRename) {
-          const prevCp = getCheckpoint(oldUri);
-          if (prevCp) {
-            await context.workspaceState.update(checkpointKey(nextUri), prevCp);
-            await context.workspaceState.update(checkpointKey(oldUri), undefined);
-          }
+          gitBaselineCache.delete(oldUri.fsPath);
+          gitBaselineCache.delete(nextUri.fsPath);
           activeBlueprintUri = nextUri;
           const renamedDoc = await vscode.workspace.openTextDocument(nextUri);
           await vscode.window.showTextDocument(renamedDoc, { viewColumn: originColumn, preview: false });
@@ -865,6 +835,13 @@ export function activate(context: vscode.ExtensionContext): { getKitLabel: () =>
       updateEditorUiState();
       syncPanelDoc();
     }),
+    vscode.workspace.onDidSaveTextDocument((doc) => {
+      if (doc.uri.scheme === 'file') {
+        gitBaselineCache.delete(doc.uri.fsPath);
+        virtualLuaProvider.notifyChangedForSource(doc.uri.toString());
+        syncPanelDoc();
+      }
+    }),
     vscode.workspace.onDidChangeTextDocument((ev) => {
       const doc = ev.document;
       if (isBlueprintText(doc.fileName, doc.getText())) {
@@ -904,6 +881,16 @@ export function activate(context: vscode.ExtensionContext): { getKitLabel: () =>
   previewWatcher.onDidChange(syncSiblingPreviewFile);
   previewWatcher.onDidCreate(syncSiblingPreviewFile);
   context.subscriptions.push(previewWatcher);
+
+  const gitWatcher = vscode.workspace.createFileSystemWatcher('**/.git/{HEAD,index,refs/**}');
+  const refreshGitHeadBaselines = () => {
+    gitBaselineCache.clear();
+    virtualLuaProvider.notifyAllChanged();
+    syncPanelDoc();
+  };
+  gitWatcher.onDidChange(refreshGitHeadBaselines);
+  gitWatcher.onDidCreate(refreshGitHeadBaselines);
+  context.subscriptions.push(gitWatcher);
 
   reloadKitFromConfig();
   return {

@@ -24,16 +24,6 @@ export const COMPANION_SHELL_HTML = `
       <button id="btn-wv-extract-kit" type="button" class="btn btn-xs btn-primary" title="Extract Factorio sprites & styles locally">Extract Kit</button>
     </div>
     <span class="ctrl-sep" aria-hidden="true"></span>
-    <div class="ctrl-group" role="group" aria-label="Checkpoints">
-      <button id="btn-wv-checkpoint" type="button" class="btn btn-xs btn-with-icon" title="Save checkpoint for diffing or restoring">
-        <svg width="11" height="11" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
-          <path d="M4 2.5h8a1 1 0 0 1 1 1V14l-5-3-5 3V3.5a1 1 0 0 1 1-1z" />
-        </svg>
-        <span>Checkpoint</span>
-      </button>
-      <button id="btn-wv-restore" type="button" class="btn btn-xs" hidden title="Restore last saved checkpoint">Restore</button>
-    </div>
-    <span class="ctrl-sep" aria-hidden="true"></span>
     <button id="btn-wv-docs" type="button" class="btn btn-xs btn-ghost btn-with-icon" title="Open Factorio 2.0 Quick Reference">
       <svg width="11" height="11" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
         <path d="M3 2.5h8.5a1.5 1.5 0 0 1 1.5 1.5v9.5H4.5A1.5 1.5 0 0 0 3 15V2.5z" />

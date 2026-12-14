@@ -3,7 +3,7 @@ import * as vscode from 'vscode';
 
 export const FUI_GENERATED_SCHEME = 'fui-generated';
 
-export type GeneratedLuaKind = 'control' | 'data' | 'checkpoint-control' | 'checkpoint-data';
+export type GeneratedLuaKind = 'control' | 'data' | 'head-control' | 'head-data';
 
 export interface GeneratedLuaQueryOpts {
   fnName?: string;
@@ -25,9 +25,9 @@ export function buildGeneratedLuaUri(
       ? 'control.lua'
       : kind === 'data'
         ? 'data.lua'
-        : kind === 'checkpoint-control'
-          ? 'checkpoint.control.lua'
-          : 'checkpoint.data.lua';
+        : kind === 'head-control'
+          ? 'HEAD.control.lua'
+          : 'HEAD.data.lua';
   const params = new URLSearchParams({ src: sourceUri.toString() });
   if (opts?.fnName) params.set('fn', opts.fnName);
   if (opts?.emitFormat) params.set('fmt', opts.emitFormat);
@@ -41,7 +41,7 @@ export function buildGeneratedLuaUri(
 export function parseGeneratedLuaUri(uri: vscode.Uri): ParsedGeneratedLuaUri | null {
   if (uri.scheme !== FUI_GENERATED_SCHEME) return null;
   const seg = uri.path.replace(/^\/+/, '').split('/')[0] ?? '';
-  if (seg !== 'control' && seg !== 'data' && seg !== 'checkpoint-control' && seg !== 'checkpoint-data') {
+  if (seg !== 'control' && seg !== 'data' && seg !== 'head-control' && seg !== 'head-data') {
     return null;
   }
   const params = new URLSearchParams(uri.query);

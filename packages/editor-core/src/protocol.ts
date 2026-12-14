@@ -135,6 +135,9 @@ export type HostToWorkbenchMessage =
       source: string | null;
       format: BlueprintFormat;
       savedAt?: number;
+      baselineMode?: 'checkpoint' | 'git';
+      baselineLabel?: string;
+      emptyMessage?: string;
     }
   | {
       type: 'config/sync';

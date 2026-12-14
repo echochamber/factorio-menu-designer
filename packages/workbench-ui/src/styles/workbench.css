@@ -314,6 +314,11 @@ body {
   display: none;
 }
 
+.diff-stat-ref {
+  color: var(--muted);
+  font-weight: 600;
+}
+
 .btn-with-icon {
   display: inline-flex;
   align-items: center;

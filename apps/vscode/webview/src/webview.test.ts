@@ -115,8 +115,6 @@ const REQUIRED_WORKBENCH_IDS = [
   'btn-wv-kit-menu-extract',
   'wv-kit-setup-group',
   'companion-kit-status',
-  'btn-wv-checkpoint',
-  'btn-wv-restore',
   'btn-wv-select-kit',
   'btn-wv-extract-kit',
   'btn-wv-docs',

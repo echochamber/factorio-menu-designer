@@ -35,8 +35,23 @@
           <select id="source-select" class="select source-select" aria-label="Prototype source"></select>
           <div class="source-actions">
             <button id="btn-save-file" type="button" class="btn btn-primary" hidden disabled>Save</button>
-            <button id="btn-checkpoint" type="button" class="btn" title="Save a checkpoint to diff or restore later">Checkpoint</button>
-            <button id="btn-restore-checkpoint" type="button" class="btn btn-ghost" hidden title="Restore last saved checkpoint">Restore</button>
+            <div id="checkpoint-ctrl-wrap" class="checkpoint-ctrl-wrap">
+              <button id="btn-checkpoint" type="button" class="btn" title="Save a checkpoint to diff or restore later">Checkpoint</button>
+              <button
+                id="btn-checkpoint-info"
+                type="button"
+                class="info-tip-btn"
+                aria-label="What is a checkpoint?"
+                aria-expanded="false"
+                aria-controls="checkpoint-info-tip"
+              >
+                i
+              </button>
+              <div id="checkpoint-info-tip" class="info-tip-popover" role="tooltip" hidden>
+                Saves a local snapshot of this menu so you can diff generated Lua changes or restore back to this point later.
+              </div>
+              <button id="btn-restore-checkpoint" type="button" class="btn btn-ghost" hidden title="Restore last saved checkpoint">Restore</button>
+            </div>
             <button id="btn-reset-source" type="button" class="btn" title="Restore starter template">Reset</button>
           </div>
         </div>
@@ -259,6 +274,33 @@
         <span>+ Icon</span>
       </button>
       <select id="ctx-enum-select" class="select select-xs" hidden aria-label="Property value"></select>
+    </div>
+
+    <div
+      id="restore-confirm-modal"
+      class="confirm-backdrop"
+      hidden
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="restore-confirm-title"
+      aria-describedby="restore-confirm-body"
+    >
+      <div class="confirm-dialog">
+        <div class="confirm-dialog-head">
+          <h2 id="restore-confirm-title" class="confirm-dialog-title">Restore saved checkpoint?</h2>
+        </div>
+        <div class="confirm-dialog-body">
+          <p id="restore-confirm-body" class="confirm-dialog-text"></p>
+          <div id="restore-confirm-meta" class="confirm-dialog-meta"></div>
+          <p class="confirm-dialog-note">
+            Your saved checkpoint remains stored after restoring, and you can press Cmd/Ctrl+Z in the editor to undo the restore.
+          </p>
+        </div>
+        <div class="confirm-dialog-actions">
+          <button id="btn-restore-cancel" type="button" class="btn">Cancel</button>
+          <button id="btn-restore-confirm" type="button" class="btn btn-danger-confirm">Yes, restore checkpoint</button>
+        </div>
+      </div>
     </div>
 
     <script type="module" src="/src/main.ts"></script>

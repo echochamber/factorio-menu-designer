@@ -10,6 +10,7 @@ import {
   DEFAULT_TEST_LUA,
   SAMPLES,
   collectSpritesInDoc,
+  diffLines,
   findElementAtCursor,
   findEnumPropAtCursor,
   findExtraSpriteAttrAtCursor,
@@ -71,8 +72,16 @@ const browserBanner = el<HTMLDivElement>('browser-banner');
 
 const sourceSelect = el<HTMLSelectElement>('source-select');
 const btnSaveFile = el<HTMLButtonElement>('btn-save-file');
+const checkpointCtrlWrap = el<HTMLDivElement>('checkpoint-ctrl-wrap');
 const btnCheckpoint = el<HTMLButtonElement>('btn-checkpoint');
+const btnCheckpointInfo = el<HTMLButtonElement>('btn-checkpoint-info');
+const checkpointInfoTip = el<HTMLDivElement>('checkpoint-info-tip');
 const btnRestoreCheckpoint = el<HTMLButtonElement>('btn-restore-checkpoint');
+const restoreConfirmModal = el<HTMLDivElement>('restore-confirm-modal');
+const restoreConfirmBody = el<HTMLParagraphElement>('restore-confirm-body');
+const restoreConfirmMeta = el<HTMLDivElement>('restore-confirm-meta');
+const btnRestoreCancel = el<HTMLButtonElement>('btn-restore-cancel');
+const btnRestoreConfirm = el<HTMLButtonElement>('btn-restore-confirm');
 const btnResetSource = el<HTMLButtonElement>('btn-reset-source');
 const leftEditorPanel = el<HTMLDivElement>('left-editor');
 const editorSelectionHint = el<HTMLSpanElement>('editor-selection-hint');
@@ -209,8 +218,54 @@ function saveCheckpoint() {
   showToast('Checkpoint saved');
 }
 
+let checkpointInfoPinned = false;
+
+function setCheckpointInfoOpen(open: boolean, pinned = checkpointInfoPinned) {
+  checkpointInfoPinned = open ? pinned : false;
+  checkpointInfoTip.hidden = !open;
+  btnCheckpointInfo.setAttribute('aria-expanded', open ? 'true' : 'false');
+}
+
+function closeRestoreConfirmModal() {
+  restoreConfirmModal.hidden = true;
+}
+
+function openRestoreConfirmModal() {
+  const cp = loadCheckpoint();
+  if (!cp) return;
+  setCheckpointInfoOpen(false);
+  const when = cp.savedAt
+    ? new Date(cp.savedAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' })
+    : 'earlier';
+  const formatSwitch =
+    cp.format !== activeBlueprintFormat
+      ? ` The editor syntax will also switch back from ${activeBlueprintFormat.toUpperCase()} to ${cp.format.toUpperCase()}.`
+      : '';
+  restoreConfirmBody.textContent =
+    `This will overwrite your current menu edits in the editor with the checkpoint you saved at ${when}, undoing any changes made since then.${formatSwitch}`;
+
+  const delta = diffLines(cp.source, markupEditor.getValue());
+  const addedSince = delta.filter((l) => l.kind === 'add').length;
+  const removedSince = delta.filter((l) => l.kind === 'del').length;
+  const metaParts = [
+    `Saved: ${when}`,
+    `Syntax: ${cp.format.toUpperCase()}`,
+    `Changes to undo: +${addedSince} / -${removedSince} lines`,
+  ];
+  restoreConfirmMeta.replaceChildren(
+    ...metaParts.map((part) => {
+      const span = document.createElement('span');
+      span.textContent = part;
+      return span;
+    }),
+  );
+  restoreConfirmModal.hidden = false;
+  btnRestoreCancel.focus();
+}
+
 function restoreCheckpoint() {
   const cp = loadCheckpoint();
+  closeRestoreConfirmModal();
   if (!cp) return;
   if (cp.format !== activeBlueprintFormat) {
     setBlueprintFormat(cp.format, false);
@@ -845,7 +900,39 @@ function wireEvents() {
   });
 
   btnCheckpoint.addEventListener('click', saveCheckpoint);
-  btnRestoreCheckpoint.addEventListener('click', restoreCheckpoint);
+  btnCheckpointInfo.addEventListener('click', (e) => {
+    e.stopPropagation();
+    if (checkpointInfoPinned) {
+      setCheckpointInfoOpen(false, false);
+    } else {
+      setCheckpointInfoOpen(true, true);
+    }
+  });
+  btnCheckpointInfo.addEventListener('mouseenter', () => {
+    if (!checkpointInfoPinned) setCheckpointInfoOpen(true, false);
+  });
+  checkpointCtrlWrap.addEventListener('mouseleave', () => {
+    if (!checkpointInfoPinned && document.activeElement !== btnCheckpointInfo) {
+      setCheckpointInfoOpen(false, false);
+    }
+  });
+  btnCheckpointInfo.addEventListener('focus', () => {
+    if (!checkpointInfoPinned) setCheckpointInfoOpen(true, false);
+  });
+  btnCheckpointInfo.addEventListener('blur', () => {
+    if (!checkpointInfoPinned) setCheckpointInfoOpen(false, false);
+  });
+  document.addEventListener('click', (e) => {
+    if (!checkpointInfoTip.hidden && !checkpointCtrlWrap.contains(e.target as Node)) {
+      setCheckpointInfoOpen(false, false);
+    }
+  });
+  btnRestoreCheckpoint.addEventListener('click', openRestoreConfirmModal);
+  btnRestoreCancel.addEventListener('click', closeRestoreConfirmModal);
+  btnRestoreConfirm.addEventListener('click', restoreCheckpoint);
+  restoreConfirmModal.addEventListener('click', (e) => {
+    if (e.target === restoreConfirmModal) closeRestoreConfirmModal();
+  });
 
   for (const btn of [btnCtxStyle, btnCtxSprite, btnCtxFont, btnCtxColor, btnCtxRichText]) {
     btn.addEventListener('mousedown', (e) => {
@@ -919,6 +1006,14 @@ function wireEvents() {
   });
 
   document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape' && !restoreConfirmModal.hidden) {
+      closeRestoreConfirmModal();
+      return;
+    }
+    if (e.key === 'Escape' && !checkpointInfoTip.hidden) {
+      setCheckpointInfoOpen(false);
+      return;
+    }
     if (e.key === 'Escape' && docsModal.isOpen()) {
       docsModal.close();
       return;

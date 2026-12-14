@@ -13,6 +13,7 @@ import {
   isBlueprintText,
   previewLuaPathForBlueprint,
 } from './blueprint-files.js';
+import { readGitHeadFile } from './git-baseline.js';
 import {
   WIREFRAME_CATALOG,
   loadKitManifestOrWireframe,
@@ -164,6 +165,54 @@ describe('Kit folder resolution and built VS Code distributables', () => {
     }
   });
 
+  it('reads committed Git HEAD source and reports untracked or non-git files cleanly', () => {
+    const tmp = mkdtempSync(join(tmpdir(), 'fui-vsc-git-'));
+    try {
+      const nonGitFile = join(tmp, 'loose.fui.html');
+      writeFileSync(nonGitFile, '<fui-frame />', 'utf8');
+      const nonGitRes = readGitHeadFile(nonGitFile);
+      expect(nonGitRes.ok).toBe(false);
+      if (!nonGitRes.ok) expect(nonGitRes.reason).toBe('not-git');
+
+      const repoDir = join(tmp, 'repo');
+      mkdirSync(repoDir, { recursive: true });
+      const git = (args: string[]) =>
+        execFileSync('git', args, {
+          cwd: repoDir,
+          encoding: 'utf8',
+          env: {
+            ...process.env,
+            GIT_AUTHOR_NAME: 'Test',
+            GIT_AUTHOR_EMAIL: 'test@example.com',
+            GIT_COMMITTER_NAME: 'Test',
+            GIT_COMMITTER_EMAIL: 'test@example.com',
+          },
+        });
+      git(['init']);
+      const tracked = join(repoDir, 'offer.fui.html');
+      writeFileSync(tracked, '<fui-frame caption="Committed" />', 'utf8');
+      git(['add', 'offer.fui.html']);
+      git(['commit', '-m', 'init']);
+
+      // Modify working copy and verify readGitHeadFile returns the committed HEAD contents.
+      writeFileSync(tracked, '<fui-frame caption="Modified" />', 'utf8');
+      const trackedRes = readGitHeadFile(tracked);
+      expect(trackedRes.ok).toBe(true);
+      if (trackedRes.ok) {
+        expect(trackedRes.source).toBe('<fui-frame caption="Committed" />');
+        expect(trackedRes.commitShort.length).toBeGreaterThanOrEqual(7);
+      }
+
+      const untracked = join(repoDir, 'new.fui.html');
+      writeFileSync(untracked, '<fui-frame />', 'utf8');
+      const untrackedRes = readGitHeadFile(untracked);
+      expect(untrackedRes.ok).toBe(false);
+      if (!untrackedRes.ok) expect(untrackedRes.reason).toBe('untracked');
+    } finally {
+      rmSync(tmp, { recursive: true, force: true });
+    }
+  });
+
   it('ships runnable bundled dist/kit-cli/bin.js and valid dist/extension.cjs', () => {
     const kitCliPath = join(APP_ROOT, 'dist/kit-cli/bin.js');
     const extPath = join(APP_ROOT, 'dist/extension.cjs');
@@ -211,6 +260,7 @@ describe('Kit folder resolution and built VS Code distributables', () => {
           getConfiguration: () => ({ get: (_k, d) => d }),
           registerTextDocumentContentProvider: noop,
           onDidOpenTextDocument: noop,
+          onDidSaveTextDocument: noop,
           onDidChangeTextDocument: noop,
           onDidCloseTextDocument: noop,
           onDidChangeConfiguration: noop,

@@ -63,22 +63,13 @@
         "title": "Factorio Menu Designer: Convert Format (HTML / YAML / Lua DSL)..."
       },
       {
-        "command": "factorioMenuDesigner.saveCheckpoint",
-        "title": "Factorio Menu Designer: Save Checkpoint",
-        "icon": "$(bookmark)"
-      },
-      {
-        "command": "factorioMenuDesigner.restoreCheckpoint",
-        "title": "Factorio Menu Designer: Restore Checkpoint"
-      },
-      {
         "command": "factorioMenuDesigner.diffControlLua",
-        "title": "Factorio Menu Designer: Diff Generated control.lua",
+        "title": "Factorio Menu Designer: Diff Generated control.lua vs Git HEAD",
         "icon": "$(diff)"
       },
       {
         "command": "factorioMenuDesigner.diffDataLua",
-        "title": "Factorio Menu Designer: Diff Generated data.lua"
+        "title": "Factorio Menu Designer: Diff Generated data.lua vs Git HEAD"
       },
       {
         "command": "factorioMenuDesigner.openDocs",

@@ -22,7 +22,8 @@ apps/vscode/
       extension.ts             # Activation, kit orchestration, decorations, commands, WorkspaceEdit application
       providers.ts             # Diagnostics, Hover, Completion, CodeAction (Cmd+.), CodeLens, Formatter
       companion-panel.ts       # WebviewPanel manager, CSP builder, typed Host <-> Webview message router
-      virtual-lua-fs.ts        # Read-only TextDocumentContentProvider (fui-generated://) for vscode.diff
+      virtual-lua-fs.ts        # Read-only TextDocumentContentProvider (fui-generated://) for Git HEAD vscode.diff
+      git-baseline.ts          # Reads committed Git HEAD menu source for automatic Lua diff baselines
       blueprint-files.ts       # *.fui.* / @fui-menu detection and sibling *.preview.lua pairing
       language-logic.ts        # Pure VS Code diagnostics, hover, completions, quick actions, and formatting
       kit-manager.ts           # Locates kit or spawns dist/kit-cli/bin.js asynchronously under progress

@@ -42,6 +42,11 @@ export interface SavedCheckpoint {
   source: string;
   format: BlueprintFormat;
   savedAt?: number;
+  label?: string;
+}
+
+export interface DiffBaselineOptions {
+  emptyMessage?: string;
 }
 
 export interface PreviewWorkbenchOptions {
@@ -97,6 +102,7 @@ export class PreviewWorkbenchController {
   private latestControlLua = '';
   private latestDataLua = '';
   private checkpoint: SavedCheckpoint | null = null;
+  private diffEmptyMessage: string | null = null;
   private testLuaSource = '';
 
   private readonly luaSandbox = new FactorioLuaSandbox();
@@ -201,8 +207,11 @@ export class PreviewWorkbenchController {
     }, 350);
   }
 
-  setCheckpoint(cp: SavedCheckpoint | null): void {
+  setCheckpoint(cp: SavedCheckpoint | null, opts?: DiffBaselineOptions): void {
     this.checkpoint = cp;
+    if (opts && 'emptyMessage' in opts) {
+      this.diffEmptyMessage = opts.emptyMessage ?? null;
+    }
     this.updateLuaOutput();
   }
 
@@ -353,8 +362,15 @@ export class PreviewWorkbenchController {
     this.luaOutputEl.classList.add('is-diff');
     if (!this.checkpoint) {
       this.luaDiffSummary.hidden = true;
-      this.luaOutputEl.innerHTML =
-        '<div class="diff-empty-note">No checkpoint saved for this file yet. Click <strong>Checkpoint</strong> to capture a baseline.</div>';
+      const note = document.createElement('div');
+      note.className = 'diff-empty-note';
+      if (this.diffEmptyMessage) {
+        note.textContent = this.diffEmptyMessage;
+      } else {
+        note.innerHTML =
+          'No checkpoint saved for this file yet. Click <strong>Checkpoint</strong> to capture a baseline.';
+      }
+      this.luaOutputEl.replaceChildren(note);
       return;
     }
 
@@ -367,11 +383,25 @@ export class PreviewWorkbenchController {
     const { html, added, removed } = renderDiffHtml(before, after);
     this.luaOutputEl.innerHTML = html;
     this.luaDiffSummary.hidden = false;
-    if (added === 0 && removed === 0) {
-      this.luaDiffSummary.textContent = 'No changes';
-    } else {
-      this.luaDiffSummary.innerHTML = `<span class="diff-stat-add">+${added}</span> <span class="diff-stat-del">-${removed}</span>`;
+    const summaryNodes: Array<Node | string> = [];
+    if (this.checkpoint.label) {
+      const refSpan = document.createElement('span');
+      refSpan.className = 'diff-stat-ref';
+      refSpan.textContent = this.checkpoint.label;
+      summaryNodes.push(refSpan);
     }
+    if (added === 0 && removed === 0) {
+      summaryNodes.push('No changes');
+    } else {
+      const addSpan = document.createElement('span');
+      addSpan.className = 'diff-stat-add';
+      addSpan.textContent = `+${added}`;
+      const delSpan = document.createElement('span');
+      delSpan.className = 'diff-stat-del';
+      delSpan.textContent = `-${removed}`;
+      summaryNodes.push(addSpan, delSpan);
+    }
+    this.luaDiffSummary.replaceChildren(...summaryNodes);
   }
 
   private applyScale(scale: number): void {
