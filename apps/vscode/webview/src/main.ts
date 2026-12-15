@@ -7,10 +7,7 @@ import {
 } from '@echochamber/factorio-menu-designer';
 import {
   DEFAULT_TEST_LUA,
-  findElementAtCursor,
-  findExtraSpriteAttrAtCursor,
-  findRichTextCursorContext,
-  findStyleDefAtCursor,
+  inspectCursorContext,
   isEditableEventTarget,
   isHostToWorkbenchMessage,
   resolveSlashSearchTarget,
@@ -29,6 +26,7 @@ import {
   PreviewWorkbenchController,
   UriBaseAssetProvider,
   WireframeFallbackProvider,
+  createToastController,
   setLuaWasmUrl,
   type AssetProvider,
   type PackManifestLite,
@@ -84,16 +82,8 @@ let selectedElement: SelectedElement | null = null;
 let selectedStyleDef: StyleDefAtCursor | null = null;
 let extraSpriteAttr: ExtraSpriteAttrAtCursor | null = null;
 let richTextCtx: RichTextCursorContext | null = null;
-let toastTimer: ReturnType<typeof setTimeout> | undefined;
 
-function showToast(msg: string) {
-  toastEl.textContent = msg;
-  toastEl.hidden = false;
-  clearTimeout(toastTimer);
-  toastTimer = setTimeout(() => {
-    toastEl.hidden = true;
-  }, 1700);
-}
+const showToast = createToastController(toastEl);
 
 const hostBridge: WorkbenchHostBridge = {
   applyEdit(edit: TextEditSpan) {
@@ -114,10 +104,11 @@ const hostBridge: WorkbenchHostBridge = {
 
 function syncContextFromDoc(doc: BlueprintDocument) {
   currentDoc = doc;
-  selectedElement = findElementAtCursor(currentSource, currentCursorOffset, currentFormat);
-  selectedStyleDef = currentFormat === 'html' ? findStyleDefAtCursor(currentSource, currentCursorOffset) : null;
-  extraSpriteAttr = findExtraSpriteAttrAtCursor(currentSource, currentCursorOffset);
-  richTextCtx = findRichTextCursorContext(currentSource, currentCursorOffset);
+  const inspected = inspectCursorContext(currentSource, currentCursorOffset, currentFormat);
+  selectedElement = inspected.selectedElement;
+  selectedStyleDef = inspected.selectedStyleDef;
+  extraSpriteAttr = inspected.extraSpriteAttr;
+  richTextCtx = inspected.richTextCtx;
 }
 
 let workbench!: PreviewWorkbenchController;

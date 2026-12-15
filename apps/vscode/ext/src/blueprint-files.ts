@@ -1,31 +1,12 @@
-// Pure path and cursor helpers for recognizing *.fui.* / @fui-blueprint documents and sibling *.preview.lua files.
+// Pure path helpers for recognizing *.fui.* / @fui-menu documents and sibling *.preview.lua files.
 import { detectBlueprintFormat, type BlueprintFormat } from '@echochamber/factorio-menu-designer';
-import {
-  findElementAtCursor,
-  findEnumPropAtCursor,
-  findExtraSpriteAttrAtCursor,
-  findRichTextCursorContext,
-  findStyleDefAtCursor,
-  type EnumPropAtCursor,
-  type ExtraSpriteAttrAtCursor,
-  type RichTextCursorContext,
-  type SelectedElement,
-  type StyleDefAtCursor,
-} from '@factorio-menu-designer/editor-core';
+export { inspectCursorContext, type CursorInspection } from '@factorio-menu-designer/editor-core';
 
 const FUI_EXT_RE = /\.fui\.(html|yaml|yml|lua)$/i;
 const CANDIDATE_EXT_RE = /\.(html|htm|yaml|yml|lua)$/i;
 const PREVIEW_LUA_RE = /\.preview\.lua$/i;
 const STRIP_BLUEPRINT_EXT_RE = /(?:\.fui)?\.(html|htm|yaml|yml|lua)$/i;
 const STRIP_PREVIEW_EXT_RE = /\.preview\.lua$/i;
-
-export interface CursorInspection {
-  selectedElement: SelectedElement | null;
-  selectedStyleDef: StyleDefAtCursor | null;
-  enumProp: EnumPropAtCursor | null;
-  extraSpriteAttr: ExtraSpriteAttrAtCursor | null;
-  richTextCtx: RichTextCursorContext | null;
-}
 
 export function isPreviewLuaFileName(filePath: string): boolean {
   return PREVIEW_LUA_RE.test(filePath);
@@ -88,18 +69,4 @@ export function blueprintFilePathWithExtension(filePath: string, nextFormat: Blu
     return filePath.replace(STRIP_BLUEPRINT_EXT_RE, `.${ext}`);
   }
   return `${filePath}.${ext}`;
-}
-
-export function inspectCursorContext(
-  source: string,
-  cursorOffset: number,
-  format: BlueprintFormat,
-): CursorInspection {
-  return {
-    selectedElement: findElementAtCursor(source, cursorOffset, format),
-    selectedStyleDef: format === 'html' ? findStyleDefAtCursor(source, cursorOffset) : null,
-    enumProp: findEnumPropAtCursor(source, cursorOffset, format),
-    extraSpriteAttr: findExtraSpriteAttrAtCursor(source, cursorOffset),
-    richTextCtx: findRichTextCursorContext(source, cursorOffset),
-  };
 }

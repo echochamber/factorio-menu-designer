@@ -16,7 +16,7 @@ import {
   formatLua,
   formatMarkup,
   isStyleCompatibleWithSelection,
-  lookupFactorioDoc,
+  lookupFactorioDocAtOffset,
   type FactorioDocEntry,
   type TextEditSpan,
 } from '@factorio-menu-designer/editor-core';
@@ -75,20 +75,7 @@ export function computeDiagnostics(
 }
 
 export function computeHoverContent(source: string, offset: number): FactorioDocEntry | null {
-  const pos = Math.max(0, Math.min(offset, source.length));
-  const lineStart = source.lastIndexOf('\n', Math.max(0, pos - 1)) + 1;
-  const lineEndRaw = source.indexOf('\n', pos);
-  const lineEnd = lineEndRaw === -1 ? source.length : lineEndRaw;
-  const text = source.slice(lineStart, lineEnd);
-  const rel = pos - lineStart;
-
-  let start = rel;
-  let end = rel;
-  while (start > 0 && /[a-zA-Z0-9_-]/.test(text[start - 1] ?? '')) start--;
-  while (end < text.length && /[a-zA-Z0-9_-]/.test(text[end] ?? '')) end++;
-  if (start === end) return null;
-
-  return lookupFactorioDoc(text.slice(start, end));
+  return lookupFactorioDocAtOffset(source, offset)?.entry ?? null;
 }
 
 function collectStylesList(

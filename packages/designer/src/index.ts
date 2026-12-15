@@ -29,6 +29,8 @@ export {
   type BlueprintFormat,
 } from './formats.js';
 export { validateBlueprint } from './validate.js';
+export { toRgba, cssColour, cssColourFromValue, type RgbaColour } from './colour.js';
+export { escapeHtml, escapeHtmlText } from './html.js';
 export { emitControlLua, emitDataLua, type EmitControlLuaOptions } from './emit-lua.js';
 export { iconClass, compileCustomStylesCss, collectSprites, renderRichText, renderPreviewHtml, type RenderPreviewOptions } from './preview.js';
 export {

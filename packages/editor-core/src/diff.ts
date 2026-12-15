@@ -1,17 +1,11 @@
 // Pure line-level LCS diff and HTML renderer for comparing generated control.lua / data.lua against a checkpoint.
+import { escapeHtmlText as escapeHtml } from '@echochamber/factorio-menu-designer';
 
 export interface DiffLine {
   kind: 'same' | 'add' | 'del';
   text: string;
   oldLine?: number;
   newLine?: number;
-}
-
-function escapeHtml(text: string): string {
-  return text
-    .replace(/&/g, '&amp;')
-    .replace(/</g, '&lt;')
-    .replace(/>/g, '&gt;');
 }
 
 export function diffLines(before: string, after: string): DiffLine[] {

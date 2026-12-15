@@ -29,4 +29,4 @@ export {
   type RightTab,
   type SavedCheckpoint,
 } from './preview-workbench.js';
-export { activeStyleTypeForSelection } from './shared-ui.js';
+export { activeStyleTypeForSelection, createToastController } from './shared-ui.js';

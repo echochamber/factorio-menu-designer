@@ -24,7 +24,7 @@ export interface FactorioDocEntry {
 const BASE = 'https://lua-api.factorio.com/latest';
 
 export const FACTORIO_DOCS: readonly FactorioDocEntry[] = [
-  // --- Elements (18 LuaGuiElement types + fui-style) ---
+  // Elements
   {
     id: 'fui-frame',
     title: '<fui-frame>',
@@ -758,4 +758,30 @@ export function searchFactorioDocs(query: string): FactorioDocEntry[] {
   }
   ranked.sort((a, b) => b.score - a.score || (a.entry.title < b.entry.title ? -1 : 1));
   return ranked.map((r) => r.entry);
+}
+
+export interface FactorioDocHit {
+  entry: FactorioDocEntry;
+  from: number;
+  to: number;
+}
+
+/** Extracts the identifier under a character offset and resolves its Factorio doc entry. */
+export function lookupFactorioDocAtOffset(source: string, offset: number): FactorioDocHit | null {
+  const pos = Math.max(0, Math.min(offset, source.length));
+  const lineStart = source.lastIndexOf('\n', Math.max(0, pos - 1)) + 1;
+  const lineEndRaw = source.indexOf('\n', pos);
+  const lineEnd = lineEndRaw === -1 ? source.length : lineEndRaw;
+  const text = source.slice(lineStart, lineEnd);
+  const rel = pos - lineStart;
+
+  let start = rel;
+  let end = rel;
+  while (start > 0 && /[a-zA-Z0-9_-]/.test(text[start - 1] ?? '')) start--;
+  while (end < text.length && /[a-zA-Z0-9_-]/.test(text[end] ?? '')) end++;
+  if (start === end) return null;
+
+  const entry = lookupFactorioDoc(text.slice(start, end));
+  if (!entry) return null;
+  return { entry, from: lineStart + start, to: lineStart + end };
 }

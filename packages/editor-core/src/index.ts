@@ -2,10 +2,12 @@ export { diffLines, renderDiffHtml, type DiffLine } from './diff.js';
 export {
   FACTORIO_DOCS,
   lookupFactorioDoc,
+  lookupFactorioDocAtOffset,
   searchFactorioDocs,
   type DocCategory,
   type DocField,
   type FactorioDocEntry,
+  type FactorioDocHit,
 } from './factorio-docs.js';
 export { formatLua, formatMarkup, highlightLuaToHtml } from './formatter.js';
 export {
@@ -29,12 +31,14 @@ export {
   fuzzyScore,
   fuzzyScoreAny,
   iconCategoryPrefix,
+  inspectCursorContext,
   isEditableEventTarget,
   isStyleCompatibleWithSelection,
   nextScale,
   paginate,
   resolveSlashSearchTarget,
   type AttributeEditResult,
+  type CursorInspection,
   type EnumPropAtCursor,
   type ExtraSpriteAttrAtCursor,
   type PageResult,
