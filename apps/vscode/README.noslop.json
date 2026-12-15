@@ -37,8 +37,8 @@
       "a": "flib_gui Lua (*.fui.lua) by default, plus optional HTML (*.fui.html) and YAML (*.fui.yaml), with Cmd+Alt+P for preview, Cmd+Alt+S for styles, and Cmd+Alt+I for sprites."
     },
     {
-      "q": "Does the extension bundle Factorio game art?",
-      "a": "No. Styles, sprites, and fonts are extracted locally from your Factorio install; wireframe mode works without a local install."
+      "q": "Does the preview work without a local Factorio install?",
+      "a": "Yes. Wireframe mode works without a local Factorio install."
     }
   ],
   "sections": [
@@ -49,7 +49,7 @@
       "blocks": [
         {
           "type": "text",
-          "text": "![Factorio Menu Designer live Lua editing and Style Selector in VS Code](media/demo.gif)"
+          "text": "![Factorio Menu Designer in VS Code showing Quick Fix style picker, live Factorio 2.1.25 preview, and control.lua](media/vscode-full.gif)"
         },
         {
           "type": "steps",
@@ -83,10 +83,6 @@
       "heading": "Editor tools",
       "lead": "Live preview, pickers, diagnostics, and Lua export inside your editor.",
       "blocks": [
-        {
-          "type": "text",
-          "text": "![Full VS Code window with Explorer, Lua editor, Factorio 2.1.25 Live Preview, Style Selector, and control.lua](media/vscode-full.gif)"
-        },
         {
           "type": "list",
           "items": [
@@ -224,12 +220,12 @@
     },
     {
       "id": "license",
-      "heading": "License and game assets",
-      "lead": "[MIT licensed](https://github.com/echochamber/factorio-menu-designer/blob/main/LICENSE) code; no Factorio game art is bundled.",
+      "heading": "License",
+      "lead": "MIT License.",
       "blocks": [
         {
           "type": "text",
-          "text": "Not affiliated with Wube Software Ltd. Locally extracted styles, sprites, and fonts remain Wube Software property under the Factorio Terms of Service."
+          "text": "Code is [MIT licensed](https://github.com/echochamber/factorio-menu-designer/blob/main/LICENSE)."
         }
       ]
     }

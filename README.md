@@ -12,21 +12,14 @@ For Factorio mod authors. Use the VS Code extension or run the browser workbench
 
 Works in VS Code, Cursor, Windsurf, Antigravity, and VSCodium.
 
-![Factorio Menu Designer live Lua editing and Style Selector in VS Code](apps/vscode/media/demo.gif)
+![Factorio Menu Designer in VS Code showing Quick Fix style picker, live Factorio 2.1.25 preview, and control.lua](apps/vscode/media/vscode-full.gif)
 
 1. Install the extension
-   Search `echochamber.factorio-menu-designer` in Marketplace or Open VSX, or grab a `.vsix` from [Releases](https://github.com/echochamber/factorio-menu-designer/releases).
+   Install from [VS Code Marketplace](https://marketplace.visualstudio.com/items?itemName=echochamber.factorio-menu-designer), [Open VSX](https://open-vsx.org/extension/echochamber/factorio-menu-designer), or [Releases](https://github.com/echochamber/factorio-menu-designer/releases).
 2. Open a menu file
    Open a `*.fui.lua` file (or `*.fui.html` / `*.fui.yaml`), or run New Factorio Menu, then press `Cmd+Alt+P` (`Ctrl+Alt+P`).
 3. Load local Factorio art
-   Click Extract Kit in the preview header. Wireframe mode works without Factorio installed.
-
-![Full VS Code window with Explorer, Lua editor, Factorio 2.1.25 Live Preview, Style Selector, and control.lua](apps/vscode/media/vscode-full.gif)
-
-> [!NOTE]
-> Wireframe mode renders menus without a local Factorio install.
-
-![Wireframe mode preview in VS Code without a local Factorio install](apps/vscode/media/wireframe.png)
+   Click Extract Kit in the preview header.
 
 ## Browser workbench
 
@@ -47,13 +40,11 @@ pnpm dev:playground     # Start the Chromium workbench
 > [!NOTE]
 > Wireframe mode works without an extracted kit. CLI extraction requires Node 22 or newer.
 
-## Menu format and Lua output
+![Wireframe mode preview in VS Code without a local Factorio install](apps/vscode/media/wireframe.png)
 
-Menus are `flib_gui`-style Lua tables (HTML and YAML also convert) that export to mod code.
+## Lua output
 
-- **control.lua:** Emits `M.build(parent)` as vanilla `parent.add` calls or `flib_gui.add` tables.
-- **data.lua:** Emits `data.raw["gui-style"].default` entries for custom `styles`.
-- **Validation:** Checks style properties, parent types, and sprite paths against Factorio schemas and `pack.json`.
+Exports `control.lua` (vanilla or `flib_gui`), `data.lua`, and validates against Factorio schemas.
 
 Minimal menu with a custom style and sprite button.
 
@@ -92,10 +83,10 @@ Packages and apps in this monorepo.
 - [VS Code extension](docs/vscode-extension.md): Host isolation, webview CSP, and IPC.
 - [AGENTS.md](AGENTS.md): Commands and rules for coding agents.
 
-## License and game assets
+## License
 
-[MIT licensed](LICENSE) code; zero Factorio game art is shipped in git or npm.
+MIT License.
 
-Not affiliated with Wube Software. Assets extracted locally remain Wube Software property under the Factorio Terms of Service; do not commit or redistribute them (enforced by `tools/checks/asset-guard.mjs`).
+Code in this repository is [MIT licensed](LICENSE).
 
 <!-- Built by noslop from README.noslop.json. Edit the plan, then run: readme build README.noslop.json -->
