@@ -185,3 +185,62 @@ export async function readGitHeadFileAsync(filePath: string): Promise<GitHeadBas
     };
   }
 }
+
+const NOT_FILE_RESULT: GitHeadBaselineResult = {
+  ok: false,
+  reason: 'not-git',
+  message: 'Save this file inside a Git repository to diff generated Lua against HEAD.',
+};
+
+/** Per-session cache + inflight deduplication for HEAD file lookups. */
+export class GitBaselineCache {
+  private readonly cache = new Map<string, GitHeadBaselineResult>();
+  private readonly inflight = new Map<string, Promise<GitHeadBaselineResult>>();
+
+  getSync(uriScheme: string, fsPath: string, forceRefresh = false): GitHeadBaselineResult {
+    if (uriScheme !== 'file') return NOT_FILE_RESULT;
+    if (!forceRefresh) {
+      const cached = this.cache.get(fsPath);
+      if (cached) return cached;
+    }
+    const result = readGitHeadFile(fsPath);
+    this.cache.set(fsPath, result);
+    return result;
+  }
+
+  getAsync(uriScheme: string, fsPath: string, forceRefresh = false): Promise<GitHeadBaselineResult> {
+    if (uriScheme !== 'file') return Promise.resolve(NOT_FILE_RESULT);
+    if (!forceRefresh) {
+      const cached = this.cache.get(fsPath);
+      if (cached) return Promise.resolve(cached);
+      const pending = this.inflight.get(fsPath);
+      if (pending) return pending;
+    }
+    const promise = readGitHeadFileAsync(fsPath)
+      .then((res) => {
+        this.cache.set(fsPath, res);
+        return res;
+      })
+      .finally(() => {
+        if (this.inflight.get(fsPath) === promise) {
+          this.inflight.delete(fsPath);
+        }
+      });
+    this.inflight.set(fsPath, promise);
+    return promise;
+  }
+
+  get(fsPath: string): GitHeadBaselineResult | undefined {
+    return this.cache.get(fsPath);
+  }
+
+  delete(fsPath: string): void {
+    this.cache.delete(fsPath);
+    this.inflight.delete(fsPath);
+  }
+
+  clear(): void {
+    this.cache.clear();
+    this.inflight.clear();
+  }
+}

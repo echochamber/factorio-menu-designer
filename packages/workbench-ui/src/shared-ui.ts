@@ -29,6 +29,18 @@ export function byIdOptional<T extends HTMLElement>(id: string): T | null {
   return document.getElementById(id) as T | null;
 }
 
+export function createToastController(toastEl: HTMLElement, durationMs = 1700): (msg: string) => void {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  return (msg: string) => {
+    toastEl.textContent = msg;
+    toastEl.hidden = false;
+    clearTimeout(timer);
+    timer = setTimeout(() => {
+      toastEl.hidden = true;
+    }, durationMs);
+  };
+}
+
 export function activeStyleTypeForSelection(sel: SelectedElement | null): string | null {
   if (!sel) return null;
   if (sel.elementType === 'flow' && sel.direction) {

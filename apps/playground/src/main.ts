@@ -11,13 +11,9 @@ import {
   SAMPLES,
   collectSpritesInDoc,
   diffLines,
-  findElementAtCursor,
-  findEnumPropAtCursor,
-  findExtraSpriteAttrAtCursor,
-  findRichTextCursorContext,
-  findStyleDefAtCursor,
   formatLua,
   formatMarkup,
+  inspectCursorContext,
   isEditableEventTarget,
   resolveSlashSearchTarget,
   type AnchorRectLike,
@@ -37,6 +33,7 @@ import {
   PickerSuiteController,
   PreviewWorkbenchController,
   WireframeFallbackProvider,
+  createToastController,
   mountSharedOverlays,
   setLuaWasmUrl,
   type AssetProvider,
@@ -44,6 +41,7 @@ import {
   type SavedCheckpoint,
 } from '@factorio-menu-designer/workbench-ui';
 import glueWasmUrl from 'wasmoon/dist/glue.wasm?url';
+import { CheckpointStore } from './checkpoints.js';
 import { CodeEditor } from './code-editor.js';
 import { type DirectoryHandleLike, getShowDirectoryPicker } from './fs-types.js';
 import { loadHandle, saveHandle } from './idb.js';
@@ -136,12 +134,10 @@ let activeProtoFile: string | null = null;
 let activeBlueprintFormat: BlueprintFormat = 'lua';
 let diskWatcher: WatchStop | null = null;
 let diskDirty = false;
-let toastTimer: ReturnType<typeof setTimeout> | undefined;
 let renderDebounceTimer: ReturnType<typeof setTimeout> | undefined;
 let persistDebounceTimer: ReturnType<typeof setTimeout> | undefined;
 let scrollBarRafId = 0;
-let cachedCheckpointKey = '';
-let cachedCheckpoint: SavedCheckpoint | null = null;
+const checkpointStore = new CheckpointStore(storageAdapter, CHECKPOINT_STORAGE_PREFIX);
 
 let markupEditor!: CodeEditor;
 let luaEditor!: CodeEditor;
@@ -156,14 +152,7 @@ let activeEnumProp: EnumPropAtCursor | null = null;
 let activeExtraSpriteAttr: ExtraSpriteAttrAtCursor | null = null;
 let activeRichTextCtx: RichTextCursorContext | null = null;
 
-function showToast(msg: string) {
-  toastEl.textContent = msg;
-  toastEl.hidden = false;
-  clearTimeout(toastTimer);
-  toastTimer = setTimeout(() => {
-    toastEl.hidden = true;
-  }, 1700);
-}
+const showToast = createToastController(toastEl);
 
 async function copyText(text: string, label: string) {
   try {
@@ -198,40 +187,11 @@ function luaContextKey(): string {
 }
 
 function loadCheckpoint(): SavedCheckpoint | null {
-  const ctxKey = luaContextKey();
-  if (ctxKey === cachedCheckpointKey) return cachedCheckpoint;
-  cachedCheckpointKey = ctxKey;
-  const raw = storageAdapter.getItem(CHECKPOINT_STORAGE_PREFIX + ctxKey);
-  if (!raw) {
-    cachedCheckpoint = null;
-    return null;
-  }
-  try {
-    const parsed = JSON.parse(raw) as Partial<SavedCheckpoint>;
-    if (typeof parsed.source !== 'string') {
-      cachedCheckpoint = null;
-      return null;
-    }
-    const format: BlueprintFormat =
-      parsed.format === 'html' || parsed.format === 'yaml' ? parsed.format : 'lua';
-    cachedCheckpoint = { source: parsed.source, format, savedAt: Number(parsed.savedAt) || Date.now() };
-    return cachedCheckpoint;
-  } catch {
-    cachedCheckpoint = null;
-    return null;
-  }
+  return checkpointStore.load(luaContextKey());
 }
 
 function saveCheckpoint() {
-  const ctxKey = luaContextKey();
-  const cp: SavedCheckpoint = {
-    source: markupEditor.getValue(),
-    format: activeBlueprintFormat,
-    savedAt: Date.now(),
-  };
-  cachedCheckpointKey = ctxKey;
-  cachedCheckpoint = cp;
-  storageAdapter.setItem(CHECKPOINT_STORAGE_PREFIX + ctxKey, JSON.stringify(cp));
+  const cp = checkpointStore.save(luaContextKey(), markupEditor.getValue(), activeBlueprintFormat);
   workbench.setCheckpoint(cp);
   updateSourceBarState();
   showToast('Checkpoint saved');
@@ -583,11 +543,12 @@ function syncSelectedElementFromCursor() {
   const prevKey = selectedElement
     ? `${selectedElement.format}:${selectedElement.tag}:${selectedElement.tagStart}:${selectedElement.currentStyle ?? ''}:${selectedElement.currentSprite ?? ''}`
     : '';
-  selectedElement = findElementAtCursor(src, cursor, activeBlueprintFormat);
-  selectedStyleDef = activeBlueprintFormat === 'html' ? findStyleDefAtCursor(src, cursor) : null;
-  activeEnumProp = findEnumPropAtCursor(src, cursor, activeBlueprintFormat);
-  activeExtraSpriteAttr = findExtraSpriteAttrAtCursor(src, cursor);
-  activeRichTextCtx = findRichTextCursorContext(src, cursor);
+  const inspected = inspectCursorContext(src, cursor, activeBlueprintFormat);
+  selectedElement = inspected.selectedElement;
+  selectedStyleDef = inspected.selectedStyleDef;
+  activeEnumProp = inspected.enumProp;
+  activeExtraSpriteAttr = inspected.extraSpriteAttr;
+  activeRichTextCtx = inspected.richTextCtx;
   const nextKey = selectedElement
     ? `${selectedElement.format}:${selectedElement.tag}:${selectedElement.tagStart}:${selectedElement.currentStyle ?? ''}:${selectedElement.currentSprite ?? ''}`
     : '';

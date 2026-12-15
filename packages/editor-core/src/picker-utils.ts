@@ -1103,3 +1103,25 @@ export function findRichTextCursorContext(source: string, cursorOffset: number):
   }
   return null;
 }
+
+export interface CursorInspection {
+  selectedElement: SelectedElement | null;
+  selectedStyleDef: StyleDefAtCursor | null;
+  enumProp: EnumPropAtCursor | null;
+  extraSpriteAttr: ExtraSpriteAttrAtCursor | null;
+  richTextCtx: RichTextCursorContext | null;
+}
+
+export function inspectCursorContext(
+  source: string,
+  cursorOffset: number,
+  format: BlueprintFormat,
+): CursorInspection {
+  return {
+    selectedElement: findElementAtCursor(source, cursorOffset, format),
+    selectedStyleDef: format === 'html' ? findStyleDefAtCursor(source, cursorOffset) : null,
+    enumProp: findEnumPropAtCursor(source, cursorOffset, format),
+    extraSpriteAttr: findExtraSpriteAttrAtCursor(source, cursorOffset),
+    richTextCtx: findRichTextCursorContext(source, cursorOffset),
+  };
+}

@@ -1,4 +1,6 @@
 // Renders a BlueprintDocument into browser HTML + custom style CSS matching kit.css conventions.
+import { cssColourFromValue } from './colour.js';
+import { escapeHtml } from './html.js';
 import {
   type BlueprintDocument,
   type CustomStyleDef,
@@ -8,47 +10,6 @@ import {
 } from './types.js';
 
 export const iconClass = (path: string) => `fui-icon-${path.replace(/[^a-zA-Z0-9_-]+/g, '-')}`;
-
-function escapeHtml(text: string): string {
-  return text
-    .replace(/&/g, '&amp;')
-    .replace(/</g, '&lt;')
-    .replace(/>/g, '&gt;')
-    .replace(/"/g, '&quot;')
-    .replace(/'/g, '&#39;');
-}
-
-function cssColour(v: unknown): string | null {
-  let r: number;
-  let g: number;
-  let b: number;
-  let a = 1;
-  if (Array.isArray(v) && v.length >= 3) {
-    r = Number(v[0]);
-    g = Number(v[1]);
-    b = Number(v[2]);
-    a = v.length >= 4 ? Number(v[3]) : 1;
-  } else if (v && typeof v === 'object' && !Array.isArray(v)) {
-    const o = v as Record<string, unknown>;
-    r = Number(o.r ?? 0);
-    g = Number(o.g ?? 0);
-    b = Number(o.b ?? 0);
-    a = o.a === undefined ? 1 : Number(o.a);
-  } else {
-    return null;
-  }
-  if (![r, g, b, a].every(Number.isFinite)) return null;
-  const max = Math.max(r, g, b, a);
-  if (max <= 1) {
-    r = Math.round(r * 255);
-    g = Math.round(g * 255);
-    b = Math.round(b * 255);
-  } else if (a > 1) {
-    a = a / 255;
-  }
-  const alpha = Math.round(Math.max(0, Math.min(1, a)) * 1000) / 1000;
-  return alpha >= 1 ? `rgb(${Math.round(r)} ${Math.round(g)} ${Math.round(b)})` : `rgb(${Math.round(r)} ${Math.round(g)} ${Math.round(b)} / ${alpha})`;
-}
 
 const ALIGN_MAP: Record<string, string> = { left: 'flex-start', center: 'center', right: 'flex-end', top: 'flex-start', bottom: 'flex-end' };
 const TEXT_ALIGN_MAP: Record<string, string> = { left: 'left', center: 'center', right: 'right' };
@@ -141,7 +102,7 @@ export function compileCustomStylesCss(styles: CustomStyleDef[]): string {
     else if (hStretch) decls.push('flex-grow:var(--fui-row,0)', 'align-self:var(--fui-h-cross,auto)');
     else if (vStretch) decls.push('flex-grow:var(--fui-column,0)', 'align-self:var(--fui-v-cross,auto)');
 
-    const fc = cssColour(p.font_color ?? p.default_font_color);
+    const fc = cssColourFromValue(p.font_color ?? p.default_font_color);
     if (fc) decls.push(`color:${fc}`);
     if (p.single_line === true) decls.push('white-space:nowrap');
     else if (p.single_line === false) decls.push('white-space:normal');

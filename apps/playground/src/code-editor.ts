@@ -17,7 +17,7 @@ import {
   type Tooltip,
 } from '@codemirror/view';
 import { tags as t } from '@lezer/highlight';
-import { lookupFactorioDoc, type FactorioDocEntry } from '@factorio-menu-designer/editor-core';
+import { lookupFactorioDocAtOffset, type FactorioDocEntry } from '@factorio-menu-designer/editor-core';
 
 export interface TargetHighlightRange {
   from: number;
@@ -165,24 +165,12 @@ function buildDocHoverExtension(
 ): Extension {
   return hoverTooltip(
     (view, pos): Tooltip | null => {
-      const line = view.state.doc.lineAt(pos);
-      const offset = pos - line.from;
-      const text = line.text;
-
-      let start = offset;
-      let end = offset;
-      while (start > 0 && /[a-zA-Z0-9_-]/.test(text[start - 1]!)) start--;
-      while (end < text.length && /[a-zA-Z0-9_-]/.test(text[end]!)) end++;
-      if (start === end) return null;
-
-      const word = text.slice(start, end);
-      const entry = lookupFactorioDoc(word);
-      if (!entry) return null;
-
-      const tokenStart = line.from + start;
+      const hit = lookupFactorioDocAtOffset(view.state.doc.toString(), pos);
+      if (!hit) return null;
+      const { entry, from: tokenStart, to: tokenEnd } = hit;
       return {
         pos: tokenStart,
-        end: line.from + end,
+        end: tokenEnd,
         above: true,
         create(tooltipView) {
           const dom = document.createElement('div');

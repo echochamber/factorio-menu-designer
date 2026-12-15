@@ -26,7 +26,8 @@ import {
   previewLuaPathForBlueprint,
 } from './blueprint-files.js';
 import { CompanionPanelManager } from './companion-panel.js';
-import { readGitHeadFile, readGitHeadFileAsync, type GitHeadBaselineResult } from './git-baseline.js';
+import { createEditorLineFlasher } from './editor-flash.js';
+import { GitBaselineCache, type GitHeadBaselineResult } from './git-baseline.js';
 import {
   loadKitManifestOrWireframe,
   resolveKitWithManifest,
@@ -51,8 +52,7 @@ export function activate(context: vscode.ExtensionContext): { getKitLabel: () =>
   let activeBlueprintUri: vscode.Uri | null = null;
   let kitState = loadKitManifestOrWireframe(null);
   let kitLoaded = false;
-  const gitBaselineCache = new Map<string, GitHeadBaselineResult>();
-  const gitBaselineInflight = new Map<string, Promise<GitHeadBaselineResult>>();
+  const gitBaselineCache = new GitBaselineCache();
 
   let lastSentConfigFormat: 'vanilla' | 'flib' | null = null;
   let lastSentTestLuaUri: string | null = null;
@@ -65,52 +65,11 @@ export function activate(context: vscode.ExtensionContext): { getKitLabel: () =>
     lastSentCheckpointKey = null;
   };
 
-  const getGitHeadBaselineSync = (doc: vscode.TextDocument, forceRefresh = false): GitHeadBaselineResult => {
-    if (doc.uri.scheme !== 'file') {
-      return {
-        ok: false,
-        reason: 'not-git',
-        message: 'Save this file inside a Git repository to diff generated Lua against HEAD.',
-      };
-    }
-    const key = doc.uri.fsPath;
-    if (!forceRefresh) {
-      const cached = gitBaselineCache.get(key);
-      if (cached) return cached;
-    }
-    const result = readGitHeadFile(key);
-    gitBaselineCache.set(key, result);
-    return result;
-  };
+  const getGitHeadBaselineSync = (doc: vscode.TextDocument, forceRefresh = false): GitHeadBaselineResult =>
+    gitBaselineCache.getSync(doc.uri.scheme, doc.uri.fsPath, forceRefresh);
 
-  const getGitHeadBaselineAsync = (doc: vscode.TextDocument, forceRefresh = false): Promise<GitHeadBaselineResult> => {
-    if (doc.uri.scheme !== 'file') {
-      return Promise.resolve({
-        ok: false,
-        reason: 'not-git',
-        message: 'Save this file inside a Git repository to diff generated Lua against HEAD.',
-      });
-    }
-    const key = doc.uri.fsPath;
-    if (!forceRefresh) {
-      const cached = gitBaselineCache.get(key);
-      if (cached) return Promise.resolve(cached);
-      const inflight = gitBaselineInflight.get(key);
-      if (inflight) return inflight;
-    }
-    const promise = readGitHeadFileAsync(key)
-      .then((res) => {
-        gitBaselineCache.set(key, res);
-        return res;
-      })
-      .finally(() => {
-        if (gitBaselineInflight.get(key) === promise) {
-          gitBaselineInflight.delete(key);
-        }
-      });
-    gitBaselineInflight.set(key, promise);
-    return promise;
-  };
+  const getGitHeadBaselineAsync = (doc: vscode.TextDocument, forceRefresh = false): Promise<GitHeadBaselineResult> =>
+    gitBaselineCache.getAsync(doc.uri.scheme, doc.uri.fsPath, forceRefresh);
 
   const findOpenDoc = (uri: vscode.Uri): vscode.TextDocument | null =>
     vscode.workspace.textDocuments.find((d) => d.uri.toString() === uri.toString()) ?? null;
@@ -195,70 +154,9 @@ export function activate(context: vscode.ExtensionContext): { getKitLabel: () =>
   let pickerOriginLine = 0;
   let pickerOriginColorKind: 'style' | 'sprite' = 'style';
 
-  let activeFlashCleanup: (() => void) | null = null;
-  const flashEditorLine = (
-    editor: vscode.TextEditor,
-    lineIdx: number,
-    colorKind: 'style' | 'sprite' = 'style',
-  ) => {
-    activeFlashCleanup?.();
-    const clampedLine = Math.max(0, Math.min(lineIdx, Math.max(0, editor.document.lineCount - 1)));
-    const lineRange = editor.document.lineAt(clampedLine).range;
-    editor.revealRange(lineRange, vscode.TextEditorRevealType.InCenterIfOutsideViewport);
-
-    const rgb = colorKind === 'sprite' ? '127, 209, 201' : '232, 155, 45';
-    const borderHex = colorKind === 'sprite' ? '#7fd1c9' : '#e89b2d';
-    const stages = [
-      { bg: `rgba(${rgb}, 0.28)`, border: `3px solid ${borderHex}`, ms: 320 },
-      { bg: `rgba(${rgb}, 0.14)`, border: `3px solid rgba(${rgb}, 0.6)`, ms: 300 },
-      { bg: `rgba(${rgb}, 0.06)`, border: `3px solid rgba(${rgb}, 0.28)`, ms: 300 },
-    ];
-
-    let currentDeco: vscode.TextEditorDecorationType | null = null;
-    let timer: ReturnType<typeof setTimeout> | null = null;
-    let disposed = false;
-
-    const cleanup = () => {
-      if (disposed) return;
-      disposed = true;
-      if (timer) {
-        clearTimeout(timer);
-        timer = null;
-      }
-      if (currentDeco) {
-        currentDeco.dispose();
-        currentDeco = null;
-      }
-      if (activeFlashCleanup === cleanup) activeFlashCleanup = null;
-    };
-    activeFlashCleanup = cleanup;
-
-    const applyStage = (idx: number) => {
-      if (disposed) return;
-      if (currentDeco) {
-        currentDeco.dispose();
-        currentDeco = null;
-      }
-      const stage = stages[idx];
-      if (!stage) {
-        cleanup();
-        return;
-      }
-      currentDeco = vscode.window.createTextEditorDecorationType({
-        isWholeLine: true,
-        backgroundColor: stage.bg,
-        borderWidth: '0 0 0 3px',
-        borderStyle: 'solid',
-        borderColor: stage.border.split(' ').pop(),
-        overviewRulerColor: borderHex,
-      });
-      editor.setDecorations(currentDeco, [lineRange]);
-      timer = setTimeout(() => applyStage(idx + 1), stage.ms);
-    };
-
-    applyStage(0);
-  };
-  context.subscriptions.push({ dispose: () => activeFlashCleanup?.() });
+  const lineFlasher = createEditorLineFlasher();
+  const flashEditorLine = lineFlasher.flash;
+  context.subscriptions.push({ dispose: () => lineFlasher.dispose() });
 
   const postKitLoaded = (mgr: CompanionPanelManager, includeWasm: boolean) => {
     ensureKitLoaded();

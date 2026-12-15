@@ -1,5 +1,6 @@
 // Multi-format blueprint parsers & canonical serializers: HTML (<fui-*>), YAML, and flib_gui-style Lua DSL.
 import { LineCounter, isMap, isPair, isScalar, isSeq, parseDocument, stringify as stringifyYaml } from 'yaml';
+import { luaKey, luaString } from './lua-format.js';
 import { parseBlueprint } from './parser.js';
 import {
   CONTAINER_TYPES,
@@ -73,9 +74,7 @@ export function detectBlueprintFormat(source: string): BlueprintFormat {
   return 'html';
 }
 
-// ---------------------------------------------------------------------------
 // Shared object -> BlueprintDocument normalizer (used by YAML & Lua DSL)
-// ---------------------------------------------------------------------------
 
 interface PositionedObject {
   line: number;
@@ -367,9 +366,7 @@ function normalizeRootDocument(top: unknown, diags: Diagnostic[]): BlueprintDocu
   return { styles, roots, diagnostics: diags };
 }
 
-// ---------------------------------------------------------------------------
 // YAML parser (with exact 1-based line numbers via yaml LineCounter)
-// ---------------------------------------------------------------------------
 
 function yamlNodeToValue(node: unknown, lineCounter: LineCounter): unknown {
   if (!node) return null;
@@ -408,9 +405,7 @@ export function parseBlueprintYaml(source: string): BlueprintDocument {
   return normalizeRootDocument(top, diags);
 }
 
-// ---------------------------------------------------------------------------
 // Safe static Lua table literal parser (flib_gui style; zero code execution)
-// ---------------------------------------------------------------------------
 
 type LuaTokenKind = 'lbrace' | 'rbrace' | 'lbracket' | 'rbracket' | 'eq' | 'comma' | 'semi' | 'ident' | 'string' | 'number' | 'eof';
 
@@ -618,9 +613,7 @@ export function parseBlueprintAuto(source: string, format?: BlueprintFormat): Bl
   return parseBlueprint(source);
 }
 
-// ---------------------------------------------------------------------------
 // Canonical serializers (HTML, YAML, and flib_gui-style Lua DSL)
-// ---------------------------------------------------------------------------
 
 function escapeAttrDouble(val: string): string {
   return val.replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
@@ -785,16 +778,8 @@ export function serializeBlueprintYaml(doc: BlueprintDocument): string {
   return stringifyYaml(payload, { indent: 2, lineWidth: 100 });
 }
 
-function luaQuote(val: string): string {
-  return `"${val.replace(/\\/g, '\\\\').replace(/"/g, '\\"').replace(/\n/g, '\\n').replace(/\r/g, '\\r').replace(/\t/g, '\\t')}"`;
-}
-
-function luaKey(key: string): string {
-  return /^[a-zA-Z_][a-zA-Z0-9_]*$/.test(key) ? key : `[${luaQuote(key)}]`;
-}
-
 function formatLuaScalarOrInline(val: unknown): string | null {
-  if (typeof val === 'string') return luaQuote(val);
+  if (typeof val === 'string') return luaString(val);
   if (typeof val === 'number' || typeof val === 'boolean') return String(val);
   if (val === null || val === undefined) return 'nil';
   if (Array.isArray(val) && val.every((x) => typeof x === 'string' || typeof x === 'number' || typeof x === 'boolean')) {

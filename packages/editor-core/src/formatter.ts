@@ -1,4 +1,5 @@
 // Deterministic formatters for Blueprint Markup (*.fui.html) and Lua, plus read-only Lua syntax highlighting.
+import { escapeHtmlText as escapeHtml } from '@echochamber/factorio-menu-designer';
 
 type MarkupToken =
   | { kind: 'comment'; raw: string }
@@ -305,10 +306,6 @@ const LUA_KEYWORDS = new Set([
 const LUA_GLOBALS = new Set([
   'M', 'refs', 'ui', 'parent', 'data', 'defines', 'script', 'storage', 'global', 'game', 'math', 'table', 'string', 'pairs', 'ipairs', 'tostring', 'tonumber', 'print',
 ]);
-
-function escapeHtml(s: string): string {
-  return s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
-}
 
 /** Lightweight safe HTML syntax highlighter for read-only generated control.lua / data.lua output. */
 export function highlightLuaToHtml(source: string): string {

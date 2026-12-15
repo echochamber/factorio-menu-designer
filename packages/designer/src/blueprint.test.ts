@@ -389,4 +389,12 @@ describe('renderPreviewHtml and collectSprites', () => {
     expect(badDoc.diagnostics.length).toBeGreaterThan(0);
     expect(badDoc.diagnostics[0]!.line).toBe(1);
   });
+
+  it('normalizes Factorio 0..255 and 0..1 colours consistently across all channels', async () => {
+    const { cssColourFromValue, toRgba } = await import('./colour.js');
+    expect(cssColourFromValue({ r: 255, g: 0, b: 0, a: 1 })).toBe('rgb(255 0 0 / 0.004)');
+    expect(cssColourFromValue({ r: 255, g: 128, b: 0 })).toBe('rgb(255 128 0)');
+    expect(cssColourFromValue({ r: 1, g: 0.5, b: 0, a: 0.5 })).toBe('rgb(255 128 0 / 0.5)');
+    expect(toRgba([300, -10, 0, 255])).toEqual([1, 0, 0, 1]);
+  });
 });

@@ -1,8 +1,6 @@
 // Portable Style, Sprite, Font, and Color picker suite shared by Browser CodeMirror and VS Code Companion Webview hosts.
 import type { BlueprintDocument } from '@echochamber/factorio-menu-designer';
 import {
-  FACTORIO_FONTS,
-  FACTORIO_UI_COLORS,
   PAGE_SIZE,
   applySpriteToElement,
   applyStyleDefProp,
@@ -31,6 +29,8 @@ import {
   MemoryStorageAdapter,
 } from '@factorio-menu-designer/editor-core';
 import type { AssetProvider, PackManifestLite } from './assets.js';
+import { FontColorPickers } from './picker-font-color.js';
+import { computePickerLift, positionFloatingPopover } from './picker-positioning.js';
 import {
   type StyleEntry,
   activeStyleTypeForSelection,
@@ -87,14 +87,6 @@ export interface PickerSuiteOptions {
   onRequestEditorFocus?: () => void;
 }
 
-function hexToFactorioRgb(hex: string): string {
-  const clean = hex.replace('#', '');
-  const r = parseInt(clean.slice(0, 2), 16) || 0;
-  const g = parseInt(clean.slice(2, 4), 16) || 0;
-  const b = parseInt(clean.slice(4, 6), 16) || 0;
-  return `${r}, ${g}, ${b}`;
-}
-
 export class PickerSuiteController {
   private readonly bridge: WorkbenchHostBridge;
   private readonly storage: WorkbenchStorageAdapter;
@@ -138,15 +130,7 @@ export class PickerSuiteController {
   private readonly spriteMenuBody = byId<HTMLDivElement>('sprite-menu-body');
   private readonly spriteMenuFooter = byId<HTMLDivElement>('sprite-menu-footer');
 
-  private readonly fontMenuPopover = byId<HTMLDivElement>('font-menu-popover');
-  private readonly fontMenuSearch = byId<HTMLInputElement>('font-menu-search');
-  private readonly fontMenuList = byId<HTMLDivElement>('font-menu-list');
-
-  private readonly colorMenuPopover = byId<HTMLDivElement>('color-menu-popover');
-  private readonly colorPaletteGrid = byId<HTMLDivElement>('color-palette-grid');
-  private readonly colorCustomInput = byId<HTMLInputElement>('color-custom-input');
-  private readonly colorCustomRgb = byId<HTMLElement>('color-custom-rgb');
-  private readonly btnColorApply = byId<HTMLButtonElement>('btn-color-apply');
+  private readonly fontColorPickers: FontColorPickers;
 
   private styleMenuOpen = false;
   private styleMenuExpanded = false;
@@ -172,9 +156,6 @@ export class PickerSuiteController {
   private spritePickerMode: 'sprite' | 'extra-attr' | 'rich-text' = 'sprite';
   private explicitInFileSprites: string[] | null = null;
 
-  private fontMenuOpen = false;
-  private colorMenuOpen = false;
-
   private activePickerDocEntry: FactorioDocEntry | null = null;
   private activePickerLiftPx = 0;
   private readonly starredStyles = new Set<string>();
@@ -188,8 +169,27 @@ export class PickerSuiteController {
     this.bridge = opts.bridge;
     this.storage = opts.storage ?? new MemoryStorageAdapter();
     this.opts = opts;
+    this.fontColorPickers = new FontColorPickers({
+      bridge: this.bridge,
+      getStyleDefState: () => {
+        const { source, selectedStyleDef } = this.opts.getState();
+        return { source, selectedStyleDef };
+      },
+      closeOthers: (except) => this.closeOthers(except),
+      resolveAnchor: (anchorRect) => (anchorRect === undefined ? (this.opts.resolveAnchorRect?.() ?? null) : anchorRect),
+      positionPopover: (popEl, anchor, w, h) => this.positionFloatingPopover(popEl, anchor, false, w, h),
+      onVisibilityChange: () => this.opts.onVisibilityChange?.(),
+      onRequestEditorFocus: () => this.opts.onRequestEditorFocus?.(),
+    });
     this.loadStarredStyles();
     this.wireEvents();
+  }
+
+  private closeOthers(except: 'style' | 'sprite' | 'font' | 'color'): void {
+    if (except !== 'style' && this.styleMenuOpen) this.setStyleMenuOpen(false);
+    if (except !== 'sprite' && this.spriteMenuOpen) this.setSpriteMenuOpen(false);
+    if (except !== 'font' && this.fontColorPickers.fontOpen) this.fontColorPickers.setFontOpen(false);
+    if (except !== 'color' && this.fontColorPickers.colorOpen) this.fontColorPickers.setColorOpen(false);
   }
 
   private loadStarredStyles(): void {
@@ -220,22 +220,22 @@ export class PickerSuiteController {
   }
 
   isFontOpen(): boolean {
-    return this.fontMenuOpen;
+    return this.fontColorPickers.fontOpen;
   }
 
   isColorOpen(): boolean {
-    return this.colorMenuOpen;
+    return this.fontColorPickers.colorOpen;
   }
 
   isAnyOpen(): boolean {
-    return this.styleMenuOpen || this.spriteMenuOpen || this.fontMenuOpen || this.colorMenuOpen;
+    return this.styleMenuOpen || this.spriteMenuOpen || this.fontColorPickers.fontOpen || this.fontColorPickers.colorOpen;
   }
 
   getActivePickerKind(): 'style' | 'sprite' | 'font' | 'color' | null {
     if (this.styleMenuOpen) return 'style';
     if (this.spriteMenuOpen) return 'sprite';
-    if (this.fontMenuOpen) return 'font';
-    if (this.colorMenuOpen) return 'color';
+    if (this.fontColorPickers.fontOpen) return 'font';
+    if (this.fontColorPickers.colorOpen) return 'color';
     return null;
   }
 
@@ -321,8 +321,8 @@ export class PickerSuiteController {
   closeAll(returnFocus = false): void {
     if (this.styleMenuOpen) this.setStyleMenuOpen(false, undefined, returnFocus);
     if (this.spriteMenuOpen) this.setSpriteMenuOpen(false, undefined, returnFocus);
-    if (this.fontMenuOpen) this.setFontMenuOpen(false, undefined, returnFocus);
-    if (this.colorMenuOpen) this.setColorMenuOpen(false, undefined, returnFocus);
+    if (this.fontColorPickers.fontOpen) this.fontColorPickers.setFontOpen(false, undefined, returnFocus);
+    if (this.fontColorPickers.colorOpen) this.fontColorPickers.setColorOpen(false, undefined, returnFocus);
     this.hidePickerDocCallout();
   }
 
@@ -343,19 +343,19 @@ export class PickerSuiteController {
   }
 
   openFontMenu(anchorRect?: AnchorRectLike | null): void {
-    this.setFontMenuOpen(true, anchorRect);
+    this.fontColorPickers.setFontOpen(true, anchorRect);
   }
 
   closeFontMenu(returnFocus = false): void {
-    this.setFontMenuOpen(false, undefined, returnFocus);
+    this.fontColorPickers.setFontOpen(false, undefined, returnFocus);
   }
 
   openColorMenu(anchorRect?: AnchorRectLike | null): void {
-    this.setColorMenuOpen(true, anchorRect);
+    this.fontColorPickers.setColorOpen(true, anchorRect);
   }
 
   closeColorMenu(returnFocus = false): void {
-    this.setColorMenuOpen(false, undefined, returnFocus);
+    this.fontColorPickers.setColorOpen(false, undefined, returnFocus);
   }
 
   handleResize(): void {
@@ -390,62 +390,7 @@ export class PickerSuiteController {
     minHeightBelow: number,
     rawAnchor: AnchorRectLike | null,
   ): { finalAnchor: AnchorRectLike | null; shiftUp: number } {
-    if (!rawAnchor || !this.opts.getScrollerRect || !this.opts.setVerticalLift) {
-      return { finalAnchor: rawAnchor, shiftUp: 0 };
-    }
-    const curLift = this.opts.getVerticalLift?.() ?? 0;
-    const baseAnchor: AnchorRectLike =
-      curLift !== 0
-        ? {
-            left: rawAnchor.left,
-            top: rawAnchor.top - curLift,
-            right: rawAnchor.right,
-            bottom: rawAnchor.bottom - curLift,
-            width: rawAnchor.width,
-            height: rawAnchor.height,
-          }
-        : rawAnchor;
-
-    const gapBelow = 10;
-    const margin = 12;
-    const calloutH = this.pickerDocCallout.offsetHeight || 118;
-    const scrollerRect = this.opts.getScrollerRect();
-    if (!scrollerRect) return { finalAnchor: baseAnchor, shiftUp: 0 };
-
-    const minAnchorTop = Math.max(scrollerRect.top + 10, calloutH + 14 + 8);
-    const spaceBelow = window.innerHeight - baseAnchor.bottom - gapBelow - margin;
-    const neededUp = Math.max(0, minHeightBelow - spaceBelow);
-    const maxUp = Math.max(0, baseAnchor.top - minAnchorTop);
-    const shiftUp = Math.round(Math.min(neededUp, maxUp));
-
-    if (shiftUp >= 8) {
-      return {
-        finalAnchor: {
-          left: baseAnchor.left,
-          top: baseAnchor.top - shiftUp,
-          right: baseAnchor.right,
-          bottom: baseAnchor.bottom - shiftUp,
-          width: baseAnchor.width,
-          height: baseAnchor.height,
-        },
-        shiftUp,
-      };
-    }
-    return { finalAnchor: baseAnchor, shiftUp: 0 };
-  }
-
-  private defaultContainerRect(): AnchorRectLike {
-    if (this.opts.getExpandedContainerRect) {
-      return this.opts.getExpandedContainerRect();
-    }
-    return {
-      left: 0,
-      top: 0,
-      right: window.innerWidth,
-      bottom: window.innerHeight,
-      width: window.innerWidth,
-      height: window.innerHeight,
-    };
+    return computePickerLift(this.opts, this.pickerDocCallout.offsetHeight || 118, minHeightBelow, rawAnchor);
   }
 
   private positionFloatingPopover(
@@ -455,62 +400,7 @@ export class PickerSuiteController {
     compactWidth: number,
     compactHeight: number,
   ): void {
-    popEl.classList.toggle('is-expanded', expanded);
-    if (expanded) {
-      const pad = 14;
-      const gap = 6;
-      const containerRect = this.defaultContainerRect();
-      let top = containerRect.top + pad;
-      if (anchorRect && containerRect.bottom - pad - (anchorRect.bottom + gap) >= 240) {
-        top = Math.max(top, anchorRect.bottom + gap);
-      }
-      const height = Math.max(200, containerRect.bottom - pad - top);
-      popEl.style.left = `${Math.round(containerRect.left + pad)}px`;
-      popEl.style.top = `${Math.round(top)}px`;
-      popEl.style.bottom = 'auto';
-      popEl.style.width = `${Math.round(Math.max(280, containerRect.width - pad * 2))}px`;
-      popEl.style.height = `${Math.round(height)}px`;
-      popEl.style.maxHeight = 'none';
-      return;
-    }
-
-    const margin = 12;
-    const gap = 10;
-    const popW = Math.min(compactWidth, window.innerWidth - margin * 2);
-    popEl.style.width = `${Math.round(popW)}px`;
-
-    if (!anchorRect) {
-      // Unanchored overlay mode (used by VS Code Companion Webview): reserve top room when callout is visible.
-      const calloutReserve = 120;
-      const popH = Math.min(compactHeight, Math.max(260, window.innerHeight - calloutReserve - margin * 2));
-      const left = Math.max(margin, (window.innerWidth - popW) / 2);
-      const top = Math.max(calloutReserve, (window.innerHeight - popH) / 2);
-      popEl.style.left = `${Math.round(left)}px`;
-      popEl.style.top = `${Math.round(top)}px`;
-      popEl.style.bottom = 'auto';
-      popEl.style.height = `${Math.round(popH)}px`;
-      popEl.style.maxHeight = `${Math.round(popH)}px`;
-      return;
-    }
-
-    const left = Math.max(margin, Math.min(anchorRect.left, window.innerWidth - popW - margin));
-    const spaceBelow = Math.floor(window.innerHeight - anchorRect.bottom - gap - margin);
-    const spaceAbove = Math.floor(anchorRect.top - gap - margin);
-
-    popEl.style.left = `${Math.round(left)}px`;
-    if (this.activePickerLiftPx > 0 || spaceBelow >= 220 || spaceBelow >= spaceAbove) {
-      const popH = Math.max(160, Math.min(compactHeight, spaceBelow));
-      popEl.style.top = `${Math.round(anchorRect.bottom + gap)}px`;
-      popEl.style.bottom = 'auto';
-      popEl.style.height = `${Math.round(popH)}px`;
-      popEl.style.maxHeight = `${Math.round(popH)}px`;
-    } else {
-      const popH = Math.max(160, Math.min(compactHeight, spaceAbove));
-      popEl.style.top = 'auto';
-      popEl.style.bottom = `${Math.round(window.innerHeight - anchorRect.top + gap)}px`;
-      popEl.style.height = `${Math.round(popH)}px`;
-      popEl.style.maxHeight = `${Math.round(popH)}px`;
-    }
+    positionFloatingPopover(this.opts, popEl, anchorRect, expanded, compactWidth, compactHeight, this.activePickerLiftPx);
   }
 
   hidePickerDocCallout(): void {
@@ -891,9 +781,7 @@ export class PickerSuiteController {
     clearTimeout(this.styleCloseTimer);
     this.styleMenuOpen = open;
     if (open) {
-      if (this.spriteMenuOpen) this.setSpriteMenuOpen(false);
-      if (this.fontMenuOpen) this.setFontMenuOpen(false);
-      if (this.colorMenuOpen) this.setColorMenuOpen(false);
+      this.closeOthers('style');
       this.styleMenuExpanded = false;
       this.syncStyleMenuExpandButton();
       this.styleMenuAnchorRect = anchorRect === undefined ? (this.opts.resolveAnchorRect?.() ?? null) : anchorRect;
@@ -1333,9 +1221,7 @@ export class PickerSuiteController {
     clearTimeout(this.spriteCloseTimer);
     this.spriteMenuOpen = open;
     if (open) {
-      if (this.styleMenuOpen) this.setStyleMenuOpen(false);
-      if (this.fontMenuOpen) this.setFontMenuOpen(false);
-      if (this.colorMenuOpen) this.setColorMenuOpen(false);
+      this.closeOthers('sprite');
       this.spriteMenuExpanded = false;
       this.syncSpriteMenuExpandButton();
       this.spriteMenuAnchorRect = anchorRect === undefined ? (this.opts.resolveAnchorRect?.() ?? null) : anchorRect;
@@ -1375,134 +1261,6 @@ export class PickerSuiteController {
       }, 400);
       if (!this.styleMenuOpen) this.clearPickerLift();
       this.hidePickerDocCallout();
-      if (returnFocus) this.opts.onRequestEditorFocus?.();
-    }
-    this.opts.onVisibilityChange?.();
-  }
-
-  private renderFontMenu(): void {
-    const query = this.fontMenuSearch.value.trim().toLowerCase();
-    const currentFont = this.opts.getState().selectedStyleDef?.fontValue ?? null;
-    const matches = FACTORIO_FONTS.filter((f) => !query || f.name.toLowerCase().includes(query));
-    const rows = matches.map((f) => {
-      const btn = document.createElement('button');
-      btn.type = 'button';
-      btn.className = 'font-picker-row';
-      if (f.name === currentFont) btn.classList.add('is-current');
-      const sample = document.createElement('span');
-      sample.textContent = f.name;
-      sample.style.fontSize = f.sampleSize;
-      if (f.bold) sample.style.fontWeight = '700';
-      btn.appendChild(sample);
-      btn.addEventListener('click', (e) => {
-        e.stopPropagation();
-        const { source, selectedStyleDef } = this.opts.getState();
-        if (!selectedStyleDef) return;
-        const edit = applyStyleDefProp(
-          source,
-          selectedStyleDef,
-          'font',
-          selectedStyleDef.fontValueStart,
-          selectedStyleDef.fontValueEnd,
-          f.name,
-        );
-        this.bridge.applyEdit({
-          from: edit.from,
-          to: edit.to,
-          insert: edit.insert,
-          nextCursor: edit.nextCursor,
-          label: `Set font="${f.name}"`,
-        });
-        this.setFontMenuOpen(false, undefined, true);
-        this.bridge.showToast(`Set font="${f.name}"`);
-      });
-      return btn;
-    });
-    this.fontMenuList.replaceChildren(...rows);
-  }
-
-  private setFontMenuOpen(open: boolean, anchorRect?: AnchorRectLike | null, returnFocus = false): void {
-    this.fontMenuOpen = open;
-    if (open) {
-      if (this.styleMenuOpen) this.setStyleMenuOpen(false);
-      if (this.spriteMenuOpen) this.setSpriteMenuOpen(false);
-      if (this.colorMenuOpen) this.setColorMenuOpen(false);
-      this.fontMenuSearch.value = '';
-      this.renderFontMenu();
-      this.fontMenuPopover.hidden = false;
-      const anchor = anchorRect === undefined ? (this.opts.resolveAnchorRect?.() ?? null) : anchorRect;
-      this.positionFloatingPopover(this.fontMenuPopover, anchor, false, 340, 380);
-      requestAnimationFrame(() => {
-        if (this.fontMenuOpen) this.fontMenuPopover.classList.add('is-open');
-      });
-      this.fontMenuSearch.focus({ preventScroll: true });
-    } else {
-      this.fontMenuPopover.classList.remove('is-open');
-      this.fontMenuPopover.hidden = true;
-      if (returnFocus) this.opts.onRequestEditorFocus?.();
-    }
-    this.opts.onVisibilityChange?.();
-  }
-
-  private applyColorRgb(rgb: string): void {
-    const { source, selectedStyleDef } = this.opts.getState();
-    if (!selectedStyleDef) return;
-    const edit = applyStyleDefProp(
-      source,
-      selectedStyleDef,
-      selectedStyleDef.colorAttrName,
-      selectedStyleDef.colorValueStart,
-      selectedStyleDef.colorValueEnd,
-      rgb,
-    );
-    this.bridge.applyEdit({
-      from: edit.from,
-      to: edit.to,
-      insert: edit.insert,
-      nextCursor: edit.nextCursor,
-      label: `Set ${selectedStyleDef.colorAttrName}="${rgb}"`,
-    });
-    this.setColorMenuOpen(false, undefined, true);
-    this.bridge.showToast(`Set ${selectedStyleDef.colorAttrName}="${rgb}"`);
-  }
-
-  private renderColorMenu(): void {
-    const swatches = FACTORIO_UI_COLORS.map((c) => {
-      const btn = document.createElement('button');
-      btn.type = 'button';
-      btn.className = 'color-swatch-btn';
-      const dot = document.createElement('span');
-      dot.className = 'color-swatch-dot';
-      dot.style.backgroundColor = c.hex;
-      const lbl = document.createElement('span');
-      lbl.textContent = c.label;
-      btn.append(dot, lbl);
-      btn.title = `${c.label} (${c.rgb})`;
-      btn.addEventListener('click', (e) => {
-        e.stopPropagation();
-        this.applyColorRgb(c.rgb);
-      });
-      return btn;
-    });
-    this.colorPaletteGrid.replaceChildren(...swatches);
-  }
-
-  private setColorMenuOpen(open: boolean, anchorRect?: AnchorRectLike | null, returnFocus = false): void {
-    this.colorMenuOpen = open;
-    if (open) {
-      if (this.styleMenuOpen) this.setStyleMenuOpen(false);
-      if (this.spriteMenuOpen) this.setSpriteMenuOpen(false);
-      if (this.fontMenuOpen) this.setFontMenuOpen(false);
-      this.renderColorMenu();
-      this.colorMenuPopover.hidden = false;
-      const anchor = anchorRect === undefined ? (this.opts.resolveAnchorRect?.() ?? null) : anchorRect;
-      this.positionFloatingPopover(this.colorMenuPopover, anchor, false, 340, 260);
-      requestAnimationFrame(() => {
-        if (this.colorMenuOpen) this.colorMenuPopover.classList.add('is-open');
-      });
-    } else {
-      this.colorMenuPopover.classList.remove('is-open');
-      this.colorMenuPopover.hidden = true;
       if (returnFocus) this.opts.onRequestEditorFocus?.();
     }
     this.opts.onVisibilityChange?.();
@@ -1670,31 +1428,12 @@ export class PickerSuiteController {
       this.styleMenuList.scrollTop = 0;
     });
 
-    this.fontMenuPopover.addEventListener('click', (e) => e.stopPropagation());
-    this.fontMenuSearch.addEventListener('input', () => this.renderFontMenu());
-    this.fontMenuSearch.addEventListener('keydown', (e) => {
-      if (e.key === 'Escape') {
-        e.preventDefault();
-        this.setFontMenuOpen(false, undefined, true);
-      }
-    });
-
-    this.colorMenuPopover.addEventListener('click', (e) => e.stopPropagation());
-    this.colorCustomInput.addEventListener('input', () => {
-      this.colorCustomRgb.textContent = hexToFactorioRgb(this.colorCustomInput.value);
-    });
-    this.btnColorApply.addEventListener('click', (e) => {
-      e.stopPropagation();
-      this.applyColorRgb(hexToFactorioRgb(this.colorCustomInput.value));
-    });
-
     document.addEventListener(
       'click',
       (e) => {
         const target = e.target as HTMLElement;
         if (this.opts.isOutsideClickIgnored?.(target)) return;
-        if (this.fontMenuOpen && !this.fontMenuPopover.contains(target)) this.setFontMenuOpen(false);
-        if (this.colorMenuOpen && !this.colorMenuPopover.contains(target)) this.setColorMenuOpen(false);
+        this.fontColorPickers.handleOutsideClick(target);
         if (
           this.styleMenuOpen &&
           !this.styleMenuPopover.contains(target) &&
