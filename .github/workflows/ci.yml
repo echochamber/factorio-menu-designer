@@ -40,6 +40,6 @@ jobs:
 
       - name: Verify VS Code VSIX packages cleanly
         run: |
-          pnpm --filter factorio-menu-designer exec npx --yes @vscode/vsce package --no-dependencies --out /tmp/factorio-menu-designer-ci.vsix
+          pnpm --filter factorio-menu-designer exec npx --yes @vscode/vsce package --no-dependencies --baseContentUrl https://github.com/echochamber/factorio-menu-designer/blob/main/apps/vscode --baseImagesUrl https://raw.githubusercontent.com/echochamber/factorio-menu-designer/main/apps/vscode --out /tmp/factorio-menu-designer-ci.vsix
           ls -lh /tmp/factorio-menu-designer-ci.vsix
           rm -f /tmp/factorio-menu-designer-ci.vsix

@@ -9,8 +9,8 @@ const REPO = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
 
 const FORBIDDEN_ASSET_EXT_RE = /\.(?:png|jpe?g|webp|gif|bmp|ico|ttf|otf|woff2?|ogg|wav|mp3|zip)$/i;
 const FORBIDDEN_KIT_OUTPUT_RE = /(?:^|\/)(?:kit\.css|icons\.css|icons\.html|pack\.json|parity\.json|parity\.html|data-raw-dump\.json)$/i;
-// Reviewed documentation screenshots are allowlisted only under docs/media/ and apps/vscode/media/.
-const ALLOWED_DOC_MEDIA_RE = /^(?:docs|apps\/vscode)\/media\/[^/]+\.(?:png|jpe?g|webp)$/i;
+// Reviewed documentation screenshots and recordings are allowlisted only under docs/media/ and apps/vscode/media/.
+const ALLOWED_DOC_MEDIA_RE = /^(?:docs|apps\/vscode)\/media\/[^/]+\.(?:png|jpe?g|webp|gif|webm)$/i;
 
 export function findAssetViolations(filePaths) {
   const violations = [];

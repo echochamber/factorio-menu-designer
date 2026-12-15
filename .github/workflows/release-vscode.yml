@@ -70,7 +70,7 @@ jobs:
           if [[ "${{ inputs.pre_release }}" == "true" ]]; then
             PRE_FLAG="--pre-release"
           fi
-          npx --yes @vscode/vsce package --no-dependencies $PRE_FLAG --out "${{ steps.meta.outputs.vsix }}"
+          npx --yes @vscode/vsce package --no-dependencies --baseContentUrl https://github.com/echochamber/factorio-menu-designer/blob/main/apps/vscode --baseImagesUrl https://raw.githubusercontent.com/echochamber/factorio-menu-designer/main/apps/vscode $PRE_FLAG --out "${{ steps.meta.outputs.vsix }}"
           sha256sum "${{ steps.meta.outputs.vsix }}" > "${{ steps.meta.outputs.vsix }}.sha256"
           cat "${{ steps.meta.outputs.vsix }}.sha256"
 

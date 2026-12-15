@@ -1,13 +1,13 @@
 {
   "type": "readme",
   "name": "Factorio Menu Designer",
-  "what": "Design Factorio 2.0 mod menus in flib_gui Lua (plus optional HTML and YAML), preview with local game art, and emit control.lua and data.lua.",
-  "for": "Built for Factorio mod authors using either the VS Code extension or the standalone Chromium workbench.",
+  "what": "Design Factorio 2.0 mod menus in Lua, preview them with your local game art, and export `control.lua` and `data.lua`.",
+  "for": "For Factorio mod authors. Use the VS Code extension or run the browser workbench locally.",
   "agents": "AGENTS.md",
   "elsewhere": [
     {
-      "if": "You want to inspect GUIs live inside Factorio",
-      "go": "browse the [Factorio Mod Portal](https://mods.factorio.com/) for an in-game inspector."
+      "if": "You want to inspect GUIs inside a running game",
+      "go": "look on the [Factorio Mod Portal](https://mods.factorio.com/)."
     },
     {
       "if": "You want only the CLI asset extractor",
@@ -20,76 +20,88 @@
       "stays": true
     },
     {
-      "who": "A player looking for a mod that inspects existing Factorio GUIs inside the running game",
-      "stays": false
+      "who": "A mod author who wants to install and use the VS Code extension",
+      "stays": true
     },
     {
-      "who": "A mod author who already uses VS Code and wants setup instructions for the VS Code extension",
+      "who": "A player looking for a mod that inspects existing Factorio GUIs inside the running game",
       "stays": false
     }
   ],
   "questions": [
     {
       "q": "How do you extract Factorio styles and icons locally and start the browser workbench?",
-      "a": "Run pnpm install, pnpm check, pnpm extract:examples, and pnpm dev:playground, then open ./examples/out and ./examples in Chromium."
+      "a": "Run pnpm install, pnpm build, pnpm extract:examples, and pnpm dev:playground, then open examples/out and examples in Chromium."
     },
     {
       "q": "Are Factorio graphics or icons committed in this repository?",
-      "a": "No. Zero game art is shipped; every user extracts styles, fonts, and icons locally from their own Factorio installation."
+      "a": "No. Zero game art is shipped; users extract styles, fonts, and icons locally from their own Factorio installation."
     },
     {
       "q": "What outputs does Factorio Menu Designer generate from a menu prototype?",
-      "a": "It emits control.lua (vanilla or flib_gui) and data.lua custom gui-style definitions, validated against Factorio gui-style schemas and pack.json."
+      "a": "It emits control.lua (vanilla or flib_gui) and data.lua custom gui-style definitions, validated against Factorio schemas and pack.json."
     },
     {
       "q": "What license covers this code and who owns extracted Factorio assets?",
-      "a": "The repository code is licensed under MIT; extracted Factorio graphics, icons, fonts, and style tables remain Wube Software Ltd. property."
+      "a": "The repository code is MIT licensed; extracted Factorio graphics, icons, fonts, and style tables remain Wube Software Ltd. property."
     }
   ],
   "sections": [
     {
       "id": "vscode-extension",
-      "heading": "VS Code extension setup",
-      "lead": "Edit menu files natively in VS Code, Cursor, Windsurf, Antigravity, or VSCodium with live preview and pickers.",
+      "heading": "VS Code extension",
+      "lead": "Works in VS Code, Cursor, Windsurf, Antigravity, and VSCodium.",
       "blocks": [
         {
           "type": "text",
-          "text": "![Style Selector and Factorio Live Preview in VS Code](apps/vscode/media/preview.jpg)"
+          "text": "![Factorio Menu Designer live Lua editing and Style Selector in VS Code](apps/vscode/media/demo.gif)"
         },
         {
           "type": "steps",
           "items": [
             {
               "do": "Install the extension",
-              "detail": "Search Factorio Menu Designer (`echochamber.factorio-menu-designer`) in Marketplace or Open VSX, or install a `.vsix` from [Releases](https://github.com/echochamber/factorio-menu-designer/releases)."
+              "detail": "Search `echochamber.factorio-menu-designer` in Marketplace or Open VSX, or grab a `.vsix` from [Releases](https://github.com/echochamber/factorio-menu-designer/releases)."
             },
             {
-              "do": "Open a menu file and preview",
-              "detail": "Open a `*.fui.lua` file (or optional `*.fui.html` / `*.fui.yaml`), or run New Factorio Menu, then press `Cmd+Alt+P` (`Ctrl+Alt+P`)."
+              "do": "Open a menu file",
+              "detail": "Open a `*.fui.lua` file (or `*.fui.html` / `*.fui.yaml`), or run New Factorio Menu, then press `Cmd+Alt+P` (`Ctrl+Alt+P`)."
             },
             {
-              "do": "Extract local Factorio art",
-              "detail": "Click Extract Kit in the preview header; wireframe mode works without a local Factorio install."
+              "do": "Load local Factorio art",
+              "detail": "Click Extract Kit in the preview header. Wireframe mode works without Factorio installed."
             }
           ]
+        },
+        {
+          "type": "text",
+          "text": "![Full VS Code window with Explorer, Lua editor, Factorio 2.1.25 Live Preview, Style Selector, and control.lua](apps/vscode/media/vscode-full.gif)"
+        },
+        {
+          "type": "note",
+          "text": "Wireframe mode renders menus without a local Factorio install."
+        },
+        {
+          "type": "text",
+          "text": "![Wireframe mode preview in VS Code without a local Factorio install](apps/vscode/media/wireframe.png)"
         }
       ]
     },
     {
       "id": "quick-start",
-      "heading": "Chromium workbench quick start",
-      "lead": "Install the workspace, extract styles from your local Factorio installation, and launch the browser workbench.",
+      "heading": "Browser workbench",
+      "lead": "Run the standalone workbench in Chromium from this repo.",
       "blocks": [
         {
           "type": "commands",
           "lines": [
             {
               "run": "pnpm install",
-              "does": "Install workspace dependencies"
+              "does": "Install dependencies"
             },
             {
-              "run": "pnpm check",
-              "does": "Build packages and run all checks"
+              "run": "pnpm build",
+              "does": "Build workspace packages"
             },
             {
               "run": "pnpm extract:examples",
@@ -97,7 +109,7 @@
             },
             {
               "run": "pnpm dev:playground",
-              "does": "Start the Chromium browser workbench"
+              "does": "Start the Chromium workbench"
             }
           ]
         },
@@ -105,25 +117,55 @@
           "type": "steps",
           "items": [
             {
-              "do": "Open the extracted kit",
-              "detail": "In Chromium, click Open Kit and pick `examples/out`. Assets stay local in memory as Blob URLs."
+              "do": "Open the kit",
+              "detail": "Click Open Kit and pick `examples/out`. Assets stay local in memory."
             },
             {
-              "do": "Watch a prototypes folder",
-              "detail": "Click Watch Folder and select `examples` to reload the live preview and Lua output on every save."
+              "do": "Watch a folder",
+              "detail": "Click Watch Folder and pick `examples` to reload the preview and Lua output on save."
             }
           ]
         },
         {
           "type": "note",
-          "text": "The workbench runs in wireframe mode without an extracted kit, and needs Node 22 or newer for CLI extraction."
+          "text": "Wireframe mode works without an extracted kit. CLI extraction requires Node 22 or newer."
+        }
+      ]
+    },
+    {
+      "id": "lua-output",
+      "heading": "Menu format and Lua output",
+      "lead": "Menus are `flib_gui`-style Lua tables (HTML and YAML also convert) that export to mod code.",
+      "blocks": [
+        {
+          "type": "list",
+          "items": [
+            {
+              "name": "control.lua",
+              "says": "Emits `M.build(parent)` as vanilla `parent.add` calls or `flib_gui.add` tables."
+            },
+            {
+              "name": "data.lua",
+              "says": "Emits `data.raw[\"gui-style\"].default` entries for custom `styles`."
+            },
+            {
+              "name": "Validation",
+              "says": "Checks style properties, parent types, and sprite paths against Factorio schemas and `pack.json`."
+            }
+          ]
+        },
+        {
+          "type": "code",
+          "lang": "lua",
+          "caption": "Minimal menu with a custom style and sprite button.",
+          "code": "return {\n  styles = {\n    card = { type = \"frame_style\", parent = \"inside_shallow_frame\" },\n  },\n  type = \"frame\", name = \"market_win\", direction = \"vertical\",\n  caption = \"Trade Offer\",\n  children = {\n    { type = \"sprite-button\", sprite = \"item/iron-plate\", number = 50 },\n    { type = \"label\", caption = \"Iron plates\" },\n    {\n      type = \"button\", name = \"accept_btn\",\n      style = \"confirm_button\", caption = \"Accept\",\n    },\n  },\n}"
         }
       ]
     },
     {
       "id": "workspace-packages",
-      "heading": "Workspace packages",
-      "lead": "Libraries and apps separate pure core logic, local extraction, portable preview UI, and host shells.",
+      "heading": "Repo layout",
+      "lead": "Packages and apps in this monorepo.",
       "blocks": [
         {
           "type": "table",
@@ -135,100 +177,66 @@
           "rows": [
             [
               "`packages/designer`",
-              "Lua (default), HTML, and YAML parser, validator, preview renderer, and emitters",
+              "Lua, HTML, and YAML parser, validator, renderer, and emitters",
               "[designer README](packages/designer/README.md)"
             ],
             [
               "`packages/kit`",
-              "Node 22+ CLI extracting Factorio styles, fonts, and icons locally",
+              "Node 22+ CLI extracting local Factorio styles, fonts, and icons",
               "[kit README](packages/kit/README.md)"
             ],
             [
               "`packages/editor-core`",
-              "Pure cursor AST tools, formatters, offline docs, diffs, and protocol",
+              "Cursor AST helpers, formatters, offline docs, and diffs",
               "[architecture](docs/architecture.md)"
             ],
             [
               "`packages/workbench-ui`",
-              "Portable live preview, visual pickers, and Lua 5.4 sandbox",
+              "Live preview, pickers, and Lua 5.4 sandbox",
               "[architecture](docs/architecture.md)"
             ],
             [
               "`apps/playground`",
-              "Standalone Chromium workbench with CodeMirror 6 and folder watching",
+              "Standalone Chromium workbench with folder watching",
               "[architecture](docs/architecture.md)"
             ],
             [
               "`apps/vscode`",
-              "VS Code extension pairing native buffers with the companion preview",
+              "VS Code extension and companion preview",
               "[VS Code README](apps/vscode/README.md)"
             ]
           ]
-        }
-      ]
-    },
-    {
-      "id": "lua-output",
-      "heading": "How prototypes compile to Lua",
-      "lead": "Author menus in flib_gui Lua (with optional HTML and YAML conversion) using Factorio LuaGuiElement primitives, then export mod code.",
-      "blocks": [
-        {
-          "type": "list",
-          "items": [
-            {
-              "name": "control.lua output",
-              "says": "Emits `M.build(parent)` using vanilla `parent.add` calls or `flib_gui.add` tables."
-            },
-            {
-              "name": "data.lua output",
-              "says": "Emits `data.raw[\"gui-style\"].default` entries for every custom `styles` block."
-            },
-            {
-              "name": "Schema validation",
-              "says": "Checks style properties, parent types, and sprite paths against Factorio schemas and `pack.json`."
-            }
-          ]
-        },
-        {
-          "type": "code",
-          "lang": "lua",
-          "caption": "A minimal Lua menu prototype with a custom style and sprite button.",
-          "code": "return {\n  styles = {\n    card = { type = \"frame_style\", parent = \"inside_shallow_frame\" },\n  },\n  type = \"frame\", name = \"market_win\", direction = \"vertical\",\n  caption = \"Trade Offer\",\n  children = {\n    { type = \"sprite-button\", sprite = \"item/iron-plate\", number = 50 },\n    { type = \"label\", caption = \"Iron plates\" },\n    {\n      type = \"button\", name = \"accept_btn\",\n      style = \"confirm_button\", caption = \"Accept\",\n    },\n  },\n}"
-        }
-      ]
-    },
-    {
-      "id": "license-and-assets",
-      "heading": "License and Factorio assets",
-      "lead": "Code in this repository uses the MIT License; extracted Factorio art remains local and unshipped.",
-      "blocks": [
-        {
-          "type": "text",
-          "text": "Code in this repository is licensed under the MIT License in [LICENSE](LICENSE). Zero game art is shipped in git or npm packages, enforced by `tools/checks/asset-guard.mjs`."
-        },
-        {
-          "type": "text",
-          "text": "Factorio Menu Designer is unaffiliated with Wube Software Ltd. Game graphics, icons, fonts, and style tables extracted locally remain Wube Software Ltd. property under Factorio Terms of Service; do not commit or redistribute them."
         },
         {
           "type": "links",
           "items": [
             {
               "to": "docs/architecture.md",
-              "title": "Architecture guide",
-              "for": "Layer boundaries, runtime purity walls, and guardrail scripts."
+              "title": "Architecture",
+              "for": "Layer boundaries and guardrail scripts."
             },
             {
               "to": "docs/vscode-extension.md",
-              "title": "VS Code extension architecture",
-              "for": "Extension host isolation, webview CSP, and IPC protocol."
+              "title": "VS Code extension",
+              "for": "Host isolation, webview CSP, and IPC."
             },
             {
               "to": "AGENTS.md",
-              "title": "Agent instructions",
-              "for": "Commands and invariants for coding agents modifying this repo."
+              "title": "AGENTS.md",
+              "for": "Commands and rules for coding agents."
             }
           ]
+        }
+      ]
+    },
+    {
+      "id": "license-and-assets",
+      "heading": "License and game assets",
+      "lead": "[MIT licensed](LICENSE) code; zero Factorio game art is shipped in git or npm.",
+      "blocks": [
+        {
+          "type": "text",
+          "text": "Not affiliated with Wube Software. Assets extracted locally remain Wube Software property under the Factorio Terms of Service; do not commit or redistribute them (enforced by `tools/checks/asset-guard.mjs`)."
         }
       ]
     }

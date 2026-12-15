@@ -190,7 +190,7 @@
   "scripts": {
     "build": "tsc -p ext/tsconfig.json --noEmit && tsc -p webview/tsconfig.json --noEmit && node esbuild.config.mjs",
     "test": "vitest run",
-    "package:vsix": "npx --yes @vscode/vsce package --no-dependencies"
+    "package:vsix": "npx --yes @vscode/vsce package --no-dependencies --baseContentUrl https://github.com/echochamber/factorio-menu-designer/blob/main/apps/vscode --baseImagesUrl https://raw.githubusercontent.com/echochamber/factorio-menu-designer/main/apps/vscode"
   },
   "devDependencies": {
     "@echochamber/factorio-menu-designer": "workspace:*",

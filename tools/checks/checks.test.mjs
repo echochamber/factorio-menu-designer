@@ -1,9 +1,13 @@
 // Counterfactual unit tests proving static guardrails reject layer inversions, cycles, env leaks, and game assets.
 import assert from 'node:assert/strict';
+import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { test } from 'node:test';
 import { findAssetViolations } from './asset-guard.mjs';
 import { analyzeGraph, classifyZone, isAllowedEdge, scanSpecifiers, validateArchitecture, ZONES } from './code-health.mjs';
 import { checkEnvPurityFiles } from './env-purity.mjs';
+import { checkReadmeSync, renderNoslopReadme } from './readme-sync.mjs';
 
 test('architecture DAG is closed, acyclic, and classifies workspace zones fail-closed', () => {
   assert.deepEqual(validateArchitecture(ZONES), []);
@@ -147,4 +151,48 @@ test('VS Code ext and webview zones enforce bidirectional isolation and runtime 
   assert.equal(graph.ok, false);
   assert.ok(graph.layerViolations.includes('apps/vscode/ext/src/ext.ts -> apps/vscode/webview/src/app.ts'));
   assert.ok(graph.layerViolations.includes('apps/vscode/webview/src/app.ts -> apps/vscode/ext/src/ext.ts'));
+});
+
+test('readme-sync passes when README.md matches README.noslop.json and fails on drift or missing output', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'fmd-readme-sync-'));
+  try {
+    const plan = {
+      type: 'readme',
+      name: 'Demo Tool',
+      what: 'Does one clear job.',
+      for: 'For people using Demo Tool.',
+      elsewhere: [{ if: 'You want X', go: 'see [X](https://example.com).' }],
+      sections: [
+        {
+          id: 'start',
+          heading: 'Start',
+          lead: 'Run the command.',
+          blocks: [{ type: 'commands', lines: [{ run: 'pnpm start', does: 'Start the tool' }] }],
+        },
+      ],
+    };
+    const planPath = join(dir, 'README.noslop.json');
+    const mdPath = join(dir, 'README.md');
+    writeFileSync(planPath, JSON.stringify(plan, null, 2));
+
+    // Missing README.md must fail.
+    const missing = checkReadmeSync({ cwd: dir });
+    assert.equal(missing.ok, false);
+    assert.ok(missing.errors.some((e) => e.includes('README.md is missing')));
+
+    // Matching README.md must pass.
+    const rendered = renderNoslopReadme(plan, 'README.noslop.json', dir);
+    writeFileSync(mdPath, rendered);
+    const synced = checkReadmeSync({ cwd: dir });
+    assert.equal(synced.ok, true);
+    assert.equal(synced.checked, 1);
+
+    // Drifted README.md must fail.
+    writeFileSync(mdPath, rendered + '\nHand-edited drift\n');
+    const drifted = checkReadmeSync({ cwd: dir });
+    assert.equal(drifted.ok, false);
+    assert.ok(drifted.errors.some((e) => e.includes('README.md does not match README.noslop.json')));
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
 });

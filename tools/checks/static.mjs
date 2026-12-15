@@ -8,6 +8,7 @@ import { checkAssetGuard } from './asset-guard.mjs';
 import { checkBuildHygiene } from './build-hygiene.mjs';
 import { checkRepoHealth, formatHealthErrors } from './code-health.mjs';
 import { checkEnvPurity } from './env-purity.mjs';
+import { checkReadmeSync } from './readme-sync.mjs';
 import { checkUntrackedFiles } from './untracked-files.mjs';
 
 const REPO = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
@@ -23,13 +24,15 @@ export function runStaticChecks({
   const health = checkRepoHealth({ cwd });
   const envPurity = checkEnvPurity({ cwd });
   const assetGuard = checkAssetGuard({ cwd });
+  const readmeSync = checkReadmeSync({ cwd });
   const buildHygiene = skipBuildHygiene ? { ok: true, errors: [] } : checkBuildHygiene({ cwd, requireDist });
   return {
-    ok: untracked.ok && health.ok && envPurity.ok && assetGuard.ok && buildHygiene.ok,
+    ok: untracked.ok && health.ok && envPurity.ok && assetGuard.ok && readmeSync.ok && buildHygiene.ok,
     untracked,
     health,
     envPurity,
     assetGuard,
+    readmeSync,
     buildHygiene,
   };
 }
@@ -52,10 +55,11 @@ if (process.argv[1] && fileURLToPath(import.meta.url) === resolve(process.argv[1
   for (const line of formatHealthErrors(res.health)) console.error(line);
   for (const v of res.envPurity.violations) console.error(`env-purity: ${v}`);
   for (const a of res.assetGuard.violations) console.error(`asset-guard: forbidden game asset: ${a}`);
+  for (const r of res.readmeSync.errors) console.error(r);
   for (const b of res.buildHygiene.errors) console.error(b);
 
   if (!res.ok) process.exit(1);
   console.log(
-    `static: ok (0 untracked, ${res.health.files} source files, 0 layer violations, 0 cycles, 0 env leaks, 0 game assets)`,
+    `static: ok (0 untracked, ${res.health.files} source files, 0 layer violations, 0 cycles, 0 env leaks, 0 game assets, ${res.readmeSync.checked} noslop READMEs in sync)`,
   );
 }
