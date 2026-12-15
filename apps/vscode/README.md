@@ -11,7 +11,7 @@ For Factorio mod authors using VS Code, Cursor, Windsurf, Antigravity, or VSCodi
 
 Open a menu file, launch the preview, and point it at your local Factorio install.
 
-![Factorio Menu Designer live Lua editing and Style Selector in VS Code](media/demo.gif)
+![Factorio Menu Designer in VS Code showing Quick Fix style picker, live Factorio 2.1.25 preview, and control.lua](media/vscode-full.gif)
 
 1. Open a menu file
    Run New Factorio Menu, open a `*.fui.lua` (or `*.fui.html` / `*.fui.yaml`), or add `@fui-menu` in the first 5 lines.
@@ -28,8 +28,6 @@ Open a menu file, launch the preview, and point it at your local Factorio instal
 ## Editor tools
 
 Live preview, pickers, diagnostics, and Lua export inside your editor.
-
-![Full VS Code window with Explorer, Lua editor, Factorio 2.1.25 Live Preview, Style Selector, and control.lua](media/vscode-full.gif)
 
 - **Live preview:** Interactive frames, tabs, dropdowns, sliders, checkboxes, switches, list boxes, and rich-text icons.
 - **Pickers:** Styles with hover previews, categorized sprites, fonts, and RGB colors.
@@ -72,10 +70,10 @@ gh attestation verify *.vsix -R echochamber/factorio-menu-designer   # Verify SL
 - [GitHub Releases](https://github.com/echochamber/factorio-menu-designer/releases): VSIX packages and SHA-256 checksums.
 - [Source repository](https://github.com/echochamber/factorio-menu-designer): Browser workbench and npm packages.
 
-## License and game assets
+## License
 
-[MIT licensed](https://github.com/echochamber/factorio-menu-designer/blob/main/LICENSE) code; no Factorio game art is bundled.
+MIT License.
 
-Not affiliated with Wube Software Ltd. Locally extracted styles, sprites, and fonts remain Wube Software property under the Factorio Terms of Service.
+Code is [MIT licensed](https://github.com/echochamber/factorio-menu-designer/blob/main/LICENSE).
 
 <!-- Built by noslop from README.noslop.json. Edit the plan, then run: readme build README.noslop.json -->
