@@ -1,4 +1,4 @@
-// Portable VS Code acquireVsCodeApi wrapper and state-backed storage adapter (zero vscode module import).
+// Portable VS Code acquireVsCodeApi and parent-iframe postMessage wrapper (zero vscode module import).
 import type { WorkbenchStorageAdapter } from '@factorio-menu-designer/editor-core';
 
 export interface VsCodeWebviewApi {
@@ -7,8 +7,14 @@ export interface VsCodeWebviewApi {
   setState(newState: unknown): void;
 }
 
-interface VsCodeGlobalScope {
+interface ParentPostMessageTarget {
+  postMessage(message: unknown, targetOrigin: string): void;
+}
+
+interface HostGlobalScope {
   acquireVsCodeApi?: () => VsCodeWebviewApi;
+  parent?: ParentPostMessageTarget | null;
+  location?: { origin?: string };
 }
 
 export function createMemoryVsCodeApi(): VsCodeWebviewApi {
@@ -24,12 +30,37 @@ export function createMemoryVsCodeApi(): VsCodeWebviewApi {
   };
 }
 
+export function createParentWindowHostApi(
+  parentTarget: ParentPostMessageTarget,
+  targetOrigin = '*',
+): VsCodeWebviewApi {
+  let state: unknown = undefined;
+  const resolvedOrigin = targetOrigin && targetOrigin !== 'null' ? targetOrigin : '*';
+  return {
+    postMessage(message: unknown) {
+      parentTarget.postMessage(message, resolvedOrigin);
+    },
+    getState() {
+      return state;
+    },
+    setState(next: unknown) {
+      state = next;
+    },
+  };
+}
+
 let cachedApi: VsCodeWebviewApi | null = null;
 
 export function getVsCodeApi(): VsCodeWebviewApi {
   if (!cachedApi) {
-    const scope = globalThis as unknown as VsCodeGlobalScope;
-    cachedApi = typeof scope.acquireVsCodeApi === 'function' ? scope.acquireVsCodeApi() : createMemoryVsCodeApi();
+    const scope = globalThis as unknown as HostGlobalScope;
+    if (typeof scope.acquireVsCodeApi === 'function') {
+      cachedApi = scope.acquireVsCodeApi();
+    } else if (scope.parent && scope.parent !== (scope as unknown) && typeof scope.parent.postMessage === 'function') {
+      cachedApi = createParentWindowHostApi(scope.parent, scope.location?.origin ?? '*');
+    } else {
+      cachedApi = createMemoryVsCodeApi();
+    }
   }
   return cachedApi;
 }

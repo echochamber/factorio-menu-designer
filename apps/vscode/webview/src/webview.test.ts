@@ -1,6 +1,12 @@
 import { describe, expect, it } from 'vitest';
+import {
+  buildPickerRequestForCursor,
+  inspectCursorContext,
+  isHostToWorkbenchMessage,
+  isWorkbenchToHostMessage,
+} from '@factorio-menu-designer/editor-core';
 import { COMPANION_SHELL_HTML } from './shell-html.js';
-import { createMemoryVsCodeApi, createVsCodeStorageAdapter } from './vscode-api.js';
+import { createMemoryVsCodeApi, createParentWindowHostApi, createVsCodeStorageAdapter } from './vscode-api.js';
 
 const REQUIRED_WORKBENCH_IDS = [
   // PreviewWorkbenchController
@@ -120,6 +126,7 @@ const REQUIRED_WORKBENCH_IDS = [
   'btn-wv-docs',
   'btn-wv-open-test-lua',
   'btn-wv-diff-editor',
+  'btn-wv-write-mod',
   'lua-gen-group',
   'lua-gen-sep',
   'right-icons',
@@ -176,5 +183,57 @@ describe('VS Code Companion Webview shell and storage adapter', () => {
     expect(COMPANION_SHELL_HTML).toContain('data-lua-emit="flib"');
     expect(COMPANION_SHELL_HTML).toContain('data-lua-view="code"');
     expect(COMPANION_SHELL_HTML).toContain('data-lua-view="diff"');
+  });
+
+  it('forwards messages to parent window postMessage with explicit origin fallback', () => {
+    const sent: Array<{ message: unknown; origin: string }> = [];
+    const api = createParentWindowHostApi(
+      {
+        postMessage(message, targetOrigin) {
+          sent.push({ message, origin: targetOrigin });
+        },
+      },
+      'http://localhost:5757',
+    );
+    api.postMessage({ type: 'workbench/ready' });
+    expect(sent).toEqual([{ message: { type: 'workbench/ready' }, origin: 'http://localhost:5757' }]);
+
+    const opaqueApi = createParentWindowHostApi(
+      {
+        postMessage(message, targetOrigin) {
+          sent.push({ message, origin: targetOrigin });
+        },
+      },
+      'null',
+    );
+    opaqueApi.postMessage({ type: 'picker/closed' });
+    expect(sent[1]).toEqual({ message: { type: 'picker/closed' }, origin: '*' });
+  });
+
+  it('resolves cursor picker requests and new embed protocol messages', () => {
+    const src = `return {\n  type = "sprite-button",\n  style = "slot_button",\n  sprite = "item/iron-plate",\n}\n`;
+    const offset = src.indexOf('slot_button');
+    const inspected = inspectCursorContext(src, offset, 'lua');
+
+    const styleReq = buildPickerRequestForCursor(inspected, ['item/iron-plate'], 'style');
+    expect(styleReq?.mode).toBe('style');
+
+    const spriteReq = buildPickerRequestForCursor(inspected, ['item/iron-plate'], 'sprite');
+    expect(spriteReq?.mode).toBe('sprite');
+
+    const fontReq = buildPickerRequestForCursor(inspected, [], 'font');
+    expect(fontReq).toBeNull();
+
+    expect(isHostToWorkbenchMessage({ type: 'picker/openAtCursor', preferred: 'style' })).toBe(true);
+    expect(
+      isWorkbenchToHostMessage({
+        type: 'lua/requestWriteToMod',
+        kind: 'control',
+        code: 'return {}',
+        fnName: 'build',
+        emitFormat: 'vanilla',
+      }),
+    ).toBe(true);
+    expect(isWorkbenchToHostMessage({ type: 'doc/diagnostics', diagnostics: [] })).toBe(true);
   });
 });

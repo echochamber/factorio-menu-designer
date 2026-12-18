@@ -1,6 +1,7 @@
-// Typed Host <-> Workbench contracts shared between apps/playground (in-process) and apps/vscode (postMessage).
-import type { BlueprintFormat, PackCatalog } from '@echochamber/factorio-menu-designer';
+// Typed Host <-> Workbench contracts shared between apps/playground (in-process), apps/vscode, and iframe embeds (postMessage).
+import type { BlueprintFormat, Diagnostic, PackCatalog } from '@echochamber/factorio-menu-designer';
 import type {
+  CursorInspection,
   ExtraSpriteAttrAtCursor,
   RichTextCursorContext,
   SelectedElement,
@@ -142,11 +143,21 @@ export type HostToWorkbenchMessage =
   | {
       type: 'config/sync';
       luaEmitFormat?: 'vanilla' | 'flib';
+      canSelectKitFolder?: boolean;
+      canExtractKit?: boolean;
+      extractKitLabel?: string;
+      canDiffInEditor?: boolean;
+      canWriteModLua?: boolean;
+      writeModLuaLabel?: string;
     }
   | {
       type: 'picker/open';
       request: PickerOpenRequest;
       snippet?: PickerSourceSnippet;
+    }
+  | {
+      type: 'picker/openAtCursor';
+      preferred?: CursorPickerKind;
     }
   | {
       type: 'picker/close';
@@ -165,8 +176,79 @@ export type HostToWorkbenchMessage =
       topicId?: string;
     };
 
+export type CursorPickerKind = 'auto' | 'style' | 'sprite' | 'rich-text-icon' | 'font' | 'color';
+
+export function buildPickerRequestForCursor(
+  ctx: CursorInspection,
+  inFileSprites: string[],
+  requestedKind: CursorPickerKind = 'auto',
+  anchorRect: AnchorRectLike | null = null,
+): PickerOpenRequest | null {
+  if (requestedKind === 'auto') {
+    if (ctx.extraSpriteAttr) {
+      return { mode: 'extra-sprite', selectedElement: ctx.selectedElement, extraAttr: ctx.extraSpriteAttr, inFileSprites, anchorRect };
+    }
+    if (ctx.richTextCtx) {
+      return { mode: 'rich-text-icon', selectedElement: ctx.selectedElement, richText: ctx.richTextCtx, inFileSprites, anchorRect };
+    }
+    if (ctx.selectedElement?.supportsSprite) {
+      return { mode: 'sprite', selectedElement: ctx.selectedElement, inFileSprites, anchorRect };
+    }
+    if (ctx.selectedElement) {
+      return { mode: 'style', selectedElement: ctx.selectedElement, anchorRect };
+    }
+    if (ctx.selectedStyleDef?.styleType) {
+      return { mode: 'style-parent', styleDef: ctx.selectedStyleDef, anchorRect };
+    }
+    if (ctx.selectedStyleDef) {
+      return { mode: 'font', styleDef: ctx.selectedStyleDef, anchorRect };
+    }
+    return null;
+  }
+
+  if (requestedKind === 'style') {
+    if (ctx.selectedElement) {
+      return { mode: 'style', selectedElement: ctx.selectedElement, anchorRect };
+    }
+    if (ctx.selectedStyleDef?.styleType) {
+      return { mode: 'style-parent', styleDef: ctx.selectedStyleDef, anchorRect };
+    }
+    return null;
+  }
+
+  if (requestedKind === 'sprite') {
+    if (ctx.extraSpriteAttr) {
+      return { mode: 'extra-sprite', selectedElement: ctx.selectedElement, extraAttr: ctx.extraSpriteAttr, inFileSprites, anchorRect };
+    }
+    if (ctx.selectedElement?.supportsSprite) {
+      return { mode: 'sprite', selectedElement: ctx.selectedElement, inFileSprites, anchorRect };
+    }
+    if (ctx.richTextCtx) {
+      return { mode: 'rich-text-icon', selectedElement: ctx.selectedElement, richText: ctx.richTextCtx, inFileSprites, anchorRect };
+    }
+    return null;
+  }
+
+  if (requestedKind === 'rich-text-icon') {
+    return ctx.richTextCtx
+      ? { mode: 'rich-text-icon', selectedElement: ctx.selectedElement, richText: ctx.richTextCtx, inFileSprites, anchorRect }
+      : null;
+  }
+
+  if (requestedKind === 'font' && ctx.selectedStyleDef) {
+    return { mode: 'font', styleDef: ctx.selectedStyleDef, anchorRect };
+  }
+
+  if (requestedKind === 'color' && ctx.selectedStyleDef) {
+    return { mode: 'color', styleDef: ctx.selectedStyleDef, anchorRect };
+  }
+
+  return null;
+}
+
 export type WorkbenchToHostMessage =
   | { type: 'workbench/ready' }
+  | { type: 'doc/diagnostics'; uri?: string; diagnostics: Diagnostic[] }
   | { type: 'editor/applyEdit'; edit: TextEditSpan }
   | { type: 'editor/revealLine'; line: number }
   | { type: 'kit/requestExtract' }
@@ -182,6 +264,7 @@ export type WorkbenchToHostMessage =
     }
   | { type: 'test-lua/requestOpen' }
   | { type: 'lua/requestDiffInEditor'; kind: 'control' | 'data'; fnName: string; emitFormat: 'vanilla' | 'flib' }
+  | { type: 'lua/requestWriteToMod'; kind: 'control' | 'data'; code: string; fnName: string; emitFormat: 'vanilla' | 'flib' }
   | { type: 'clipboard/copy'; text: string; label: string }
   | { type: 'notify/toast'; message: string };
 
@@ -198,6 +281,7 @@ const HOST_MESSAGE_TYPES = new Set<HostToWorkbenchMessage['type']>([
   'checkpoint/sync',
   'config/sync',
   'picker/open',
+  'picker/openAtCursor',
   'picker/close',
   'preview/transientPatch',
   'test-lua/sync',
@@ -206,6 +290,7 @@ const HOST_MESSAGE_TYPES = new Set<HostToWorkbenchMessage['type']>([
 
 const WORKBENCH_MESSAGE_TYPES = new Set<WorkbenchToHostMessage['type']>([
   'workbench/ready',
+  'doc/diagnostics',
   'editor/applyEdit',
   'editor/revealLine',
   'kit/requestExtract',
@@ -217,6 +302,7 @@ const WORKBENCH_MESSAGE_TYPES = new Set<WorkbenchToHostMessage['type']>([
   'preview/transientPatch',
   'test-lua/requestOpen',
   'lua/requestDiffInEditor',
+  'lua/requestWriteToMod',
   'clipboard/copy',
   'notify/toast',
 ]);

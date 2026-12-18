@@ -1,12 +1,17 @@
 // Portable VS Code Companion Webview entrypoint wiring @factorio-menu-designer/workbench-ui over acquireVsCodeApi().
 import './styles.css';
 import {
+  emitControlLua,
+  emitDataLua,
   parseBlueprintAuto,
+  validateBlueprint,
   type BlueprintDocument,
   type BlueprintFormat,
 } from '@echochamber/factorio-menu-designer';
 import {
   DEFAULT_TEST_LUA,
+  buildPickerRequestForCursor,
+  collectSpritesInDoc,
   inspectCursorContext,
   isEditableEventTarget,
   isHostToWorkbenchMessage,
@@ -55,6 +60,7 @@ const btnExtractKit = el<HTMLButtonElement>('btn-wv-extract-kit');
 const btnDocs = el<HTMLButtonElement>('btn-wv-docs');
 const btnOpenTestLua = el<HTMLButtonElement>('btn-wv-open-test-lua');
 const btnDiffInEditor = el<HTMLButtonElement>('btn-wv-diff-editor');
+const btnWriteMod = el<HTMLButtonElement>('btn-wv-write-mod');
 const pickerBackdrop = el<HTMLDivElement>('picker-backdrop');
 const pickerTabHeader = el<HTMLDivElement>('picker-tab-header');
 const pickerSnippetBefore = el<HTMLDivElement>('picker-snippet-before');
@@ -328,6 +334,20 @@ btnDiffInEditor.addEventListener('click', () => {
     emitFormat: workbench.getLuaEmitFormat(),
   });
 });
+btnWriteMod.addEventListener('click', () => {
+  const tab = workbench.getRightTab();
+  const kind = tab === 'data' ? 'data' : 'control';
+  const fnName = workbench.getLuaFnName();
+  const emitFormat = workbench.getLuaEmitFormat();
+  const code = kind === 'data' ? emitDataLua(currentDoc) : emitControlLua(currentDoc, { fnName, format: emitFormat });
+  vscodeApi.postMessage({
+    type: 'lua/requestWriteToMod',
+    kind,
+    code,
+    fnName,
+    emitFormat,
+  });
+});
 
 pickerBackdrop.addEventListener('click', (e) => {
   e.stopPropagation();
@@ -395,6 +415,15 @@ function applyPickerOpen(msg: Extract<import('@factorio-menu-designer/editor-cor
   pickers.openPicker(req);
 }
 
+function emitDiagnosticsForCurrentDoc() {
+  const diagnostics = [...currentDoc.diagnostics, ...validateBlueprint(currentDoc, workbench.getManifest())];
+  vscodeApi.postMessage({
+    type: 'doc/diagnostics',
+    uri: lastDocUri,
+    diagnostics,
+  });
+}
+
 window.addEventListener('message', (event: MessageEvent<unknown>) => {
   const msg = event.data;
   if (!isHostToWorkbenchMessage(msg)) return;
@@ -415,6 +444,7 @@ window.addEventListener('message', (event: MessageEvent<unknown>) => {
       })
       .finally(() => {
         if (pendingKitPromise === p) pendingKitPromise = null;
+        if (lastDocUri !== undefined || currentSource.length > 0) emitDiagnosticsForCurrentDoc();
       });
     pendingKitPromise = p;
     return;
@@ -432,6 +462,27 @@ window.addEventListener('message', (event: MessageEvent<unknown>) => {
   if (msg.type === 'config/sync') {
     if (msg.luaEmitFormat) {
       workbench.setLuaEmitFormat(msg.luaEmitFormat);
+    }
+    if (msg.canSelectKitFolder !== undefined) {
+      btnSelectKit.hidden = !msg.canSelectKitFolder;
+      btnKitMenuSelect.hidden = !msg.canSelectKitFolder;
+    }
+    if (msg.canExtractKit !== undefined) {
+      btnExtractKit.hidden = !msg.canExtractKit;
+      btnKitMenuExtract.hidden = !msg.canExtractKit;
+    }
+    if (msg.extractKitLabel) {
+      btnExtractKit.textContent = msg.extractKitLabel;
+      btnKitMenuExtract.textContent = msg.extractKitLabel;
+    }
+    if (msg.canDiffInEditor !== undefined) {
+      btnDiffInEditor.hidden = !msg.canDiffInEditor;
+    }
+    if (msg.canWriteModLua !== undefined) {
+      btnWriteMod.hidden = !msg.canWriteModLua;
+    }
+    if (msg.writeModLuaLabel) {
+      btnWriteMod.textContent = msg.writeModLuaLabel;
     }
     return;
   }
@@ -474,6 +525,7 @@ window.addEventListener('message', (event: MessageEvent<unknown>) => {
       const parsed = parseBlueprintAuto(currentSource, currentFormat);
       syncContextFromDoc(parsed);
       workbench.setDocument(parsed, uriChanged ? { resetDrag: true, clearState: true } : undefined);
+      emitDiagnosticsForCurrentDoc();
     } else {
       syncContextFromDoc(currentDoc);
     }
@@ -488,6 +540,26 @@ window.addEventListener('message', (event: MessageEvent<unknown>) => {
     if (prevSelKey !== nextSelKey || uriChanged) {
       catalogBrowser.onSelectionChanged();
       pickers.onSelectionChanged();
+    }
+    return;
+  }
+
+  if (msg.type === 'picker/openAtCursor') {
+    const inspected = inspectCursorContext(currentSource, currentCursorOffset, currentFormat);
+    const inFileSprites = collectSpritesInDoc(currentDoc);
+    const req = buildPickerRequestForCursor(inspected, inFileSprites, msg.preferred ?? 'auto', null);
+    if (!req) {
+      showToast('Place the cursor inside a matching Factorio widget or style block first.');
+      return;
+    }
+    const openMsg = { type: 'picker/open' as const, request: req };
+    const seq = ++pickerOpenSeq;
+    if (pendingKitPromise) {
+      void pendingKitPromise.then(() => {
+        if (seq === pickerOpenSeq) applyPickerOpen(openMsg);
+      });
+    } else {
+      applyPickerOpen(openMsg);
     }
     return;
   }

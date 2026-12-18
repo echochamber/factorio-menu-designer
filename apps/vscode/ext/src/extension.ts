@@ -10,8 +10,8 @@ import {
 import {
   DEFAULT_TEST_LUA,
   SAMPLES,
+  buildPickerRequestForCursor,
   collectSpritesInDoc,
-  type PickerOpenRequest,
   type PickerSourceSnippet,
   type TextEditSpan,
 } from '@factorio-menu-designer/editor-core';
@@ -498,54 +498,7 @@ export function activate(context: vscode.ExtensionContext): { getKitLabel: () =>
     const ctx = inspectCursorContext(text, offset, format);
     const parsed = parseBlueprintAuto(text, format);
     const inFileSprites = collectSpritesInDoc(parsed);
-
-    let req: PickerOpenRequest | null = null;
-    if (requestedKind === 'style') {
-      if (ctx.selectedElement) {
-        req = { mode: 'style', selectedElement: ctx.selectedElement, anchorRect: null };
-      } else if (ctx.selectedStyleDef?.styleType) {
-        req = { mode: 'style-parent', styleDef: ctx.selectedStyleDef, anchorRect: null };
-      }
-    } else if (requestedKind === 'sprite') {
-      if (ctx.extraSpriteAttr) {
-        req = {
-          mode: 'extra-sprite',
-          selectedElement: ctx.selectedElement,
-          extraAttr: ctx.extraSpriteAttr,
-          inFileSprites,
-          anchorRect: null,
-        };
-      } else if (ctx.selectedElement?.supportsSprite) {
-        req = {
-          mode: 'sprite',
-          selectedElement: ctx.selectedElement,
-          inFileSprites,
-          anchorRect: null,
-        };
-      } else if (ctx.richTextCtx) {
-        req = {
-          mode: 'rich-text-icon',
-          selectedElement: ctx.selectedElement,
-          richText: ctx.richTextCtx,
-          inFileSprites,
-          anchorRect: null,
-        };
-      }
-    } else if (requestedKind === 'rich-text-icon') {
-      if (ctx.richTextCtx) {
-        req = {
-          mode: 'rich-text-icon',
-          selectedElement: ctx.selectedElement,
-          richText: ctx.richTextCtx,
-          inFileSprites,
-          anchorRect: null,
-        };
-      }
-    } else if (requestedKind === 'font' && ctx.selectedStyleDef) {
-      req = { mode: 'font', styleDef: ctx.selectedStyleDef, anchorRect: null };
-    } else if (requestedKind === 'color' && ctx.selectedStyleDef) {
-      req = { mode: 'color', styleDef: ctx.selectedStyleDef, anchorRect: null };
-    }
+    const req = buildPickerRequestForCursor(ctx, inFileSprites, requestedKind, null);
 
     if (!req) {
       void vscode.window.showInformationMessage('Cursor is not inside a matching Factorio widget or <fui-style>.');

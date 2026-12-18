@@ -112,6 +112,9 @@ export const COMPANION_SHELL_HTML = `
       </div>
       <span class="ctrl-spacer"></span>
       <div class="ctrl-group">
+        <button id="btn-wv-write-mod" type="button" class="btn btn-xs btn-primary" hidden title="Write generated Lua file into the current mod">
+          <span>Write to Mod</span>
+        </button>
         <button id="btn-copy-lua" type="button" class="btn btn-xs btn-with-icon">
           <svg width="11" height="11" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
             <rect x="5" y="5" width="8" height="9" rx="1.5" />

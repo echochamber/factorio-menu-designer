@@ -77,9 +77,11 @@ export {
 } from './wireframe-catalog.js';
 export {
   MemoryStorageAdapter,
+  buildPickerRequestForCursor,
   isHostToWorkbenchMessage,
   isWorkbenchToHostMessage,
   type AnchorRectLike,
+  type CursorPickerKind,
   type HostToWorkbenchMessage,
   type PickerOpenMode,
   type PickerOpenRequest,
